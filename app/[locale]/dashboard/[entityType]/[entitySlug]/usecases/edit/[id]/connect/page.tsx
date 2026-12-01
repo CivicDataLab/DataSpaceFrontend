@@ -665,6 +665,7 @@ export default function ConnectPage() {
       title: item.fullName,
       subtitle: personSubtitle(item.organizationMemberships),
       imageUrl: mediaUrl(item.profilePicture?.url) || undefined,
+      matchedSearch: usersQuery.isPreviousData ? undefined : userSearch,
     })) ?? []),
     ...(orgsQuery.data?.allOrganizations?.map((item) => ({
       id: `org:${item.id}`,
