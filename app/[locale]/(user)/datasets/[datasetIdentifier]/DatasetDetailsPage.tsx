@@ -1,7 +1,4 @@
 'use client';
-
-// Docs: ../architecture.md
-
 import { useEffect } from 'react';
 import { graphql } from '@/gql';
 import { useQuery } from '@tanstack/react-query';

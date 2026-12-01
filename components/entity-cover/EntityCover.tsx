@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { IconCalendar, IconMapPin, IconUser } from '@tabler/icons-react';
 
-import { Icons } from '@/components/icons';
+import { BackButton } from '@/components/BackButton';
 import MediaImage from '@/components/MediaImage';
 import { publisherImageFallback } from '@/lib/public-entity';
 
@@ -23,7 +23,6 @@ export type EntityCoverMeta = {
 
 type EntityCoverProps = {
   backHref: string;
-  backLabel?: string;
   title: string;
   description?: string | null;
   imageSrc?: string | null;
@@ -42,7 +41,6 @@ const PAGE_GUTTER =
 
 export function EntityCover({
   backHref,
-  backLabel = 'Back',
   title,
   description,
   imageSrc,
@@ -55,18 +53,10 @@ export function EntityCover({
       <section className="bg-white">
         <div className={`${PAGE_GUTTER} pb-8 pt-10 sm:pt-14`}>
           <div className="w-full">
-            <Link
-              href={backHref}
-              className="inline-flex w-fit items-center gap-1.5 rounded-1 text-100 font-medium leading-[18px] text-[#0a0a0a]/75 transition-colors hover:text-[#0a0a0a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primaryBlue"
-            >
-              <Icons.back
-                size={16}
-                stroke={2}
-                className="shrink-0"
-                aria-hidden
-              />
-              {backLabel}
-            </Link>
+            <BackButton
+              fallbackHref={backHref}
+              className="gap-1.5 rounded-1 p-0 leading-[18px] text-[#0a0a0a]/75 hover:text-[#0a0a0a]"
+            />
 
             {meta.length > 0 ? <CoverMeta meta={meta} /> : null}
 

@@ -1,7 +1,6 @@
 'use client';
 
 // Public use case page. Shows the cover, the story, and the related datasets.
-// Docs: ../architecture.md
 import { useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { getUseCaseSummaryExcerpt } from '@/app/[locale]/dashboard/[entityType]/[entitySlug]/usecases/edit/content-document';
