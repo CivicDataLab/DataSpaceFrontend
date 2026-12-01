@@ -14,7 +14,7 @@ import {
 } from '@tabler/icons-react';
 import { Button, Popover } from 'opub-ui';
 
-import { Icons } from '@/components/icons';
+import { BackButton } from '@/components/BackButton';
 import type { SdgGoal } from '@/components/sdg-goals/sdg-goal';
 import { SdgGoals } from '@/components/sdg-goals/SdgGoals';
 import { downloadCardImage } from '@/components/share-panel/download-card';
@@ -59,18 +59,10 @@ export function CollaborativeHero({
       <div className="mx-auto box-border flex min-w-0 max-w-[1480px] flex-col gap-6 px-4 pb-10 pt-8 text-[#0a0a0a] md:px-6 lg:px-8 lg:pb-[56px] lg:pt-10 xl:px-10">
         <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-3">
           {backHref ? (
-            <Link
-              href={backHref}
-              className="-ml-3 inline-flex h-9 w-fit items-center gap-2 rounded-[10px] px-3 text-100 font-medium leading-[20px] text-[#6b6b6b] transition-colors hover:bg-[#e4e4e6] hover:text-[#0a0a0a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primaryBlue"
-            >
-              <Icons.back
-                size={16}
-                stroke={2}
-                className="shrink-0"
-                aria-hidden
-              />
-              Back
-            </Link>
+            <BackButton
+              fallbackHref={backHref}
+              className="-ml-3 h-9 gap-2 rounded-[10px] px-3 py-0 leading-[20px] text-[#6b6b6b] hover:bg-[#e4e4e6] hover:text-[#0a0a0a]"
+            />
           ) : (
             <span />
           )}

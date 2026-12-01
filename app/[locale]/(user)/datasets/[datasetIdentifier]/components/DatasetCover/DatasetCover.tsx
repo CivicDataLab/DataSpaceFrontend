@@ -21,7 +21,7 @@ import {
 import { Button, Popover, Tooltip } from 'opub-ui';
 
 import { publisherImageFallback } from '@/lib/public-entity';
-import { Icons } from '@/components/icons';
+import { BackButton } from '@/components/BackButton';
 import MediaImage from '@/components/MediaImage';
 import { downloadCardImage } from '@/components/share-panel/download-card';
 import { SharePanel } from '@/components/share-panel/SharePanel';
@@ -49,13 +49,10 @@ export function DatasetCover({
     <section className="bg-white">
       <div className="mx-auto box-border flex min-w-0 max-w-[1480px] flex-col gap-6 px-4 pb-2 pt-8 leading-3 text-[#0a0a0a] md:px-6 lg:px-8 lg:pt-10 xl:px-10">
         <div className="flex w-full min-w-0 flex-nowrap items-center justify-between gap-3">
-          <Link
-            href={backHref}
-            className="inline-flex w-fit items-center gap-1.5 rounded-1 text-100 font-medium leading-[18px] text-[#0a0a0a]/75 transition-colors hover:text-[#0a0a0a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primaryBlue"
-          >
-            <Icons.back size={16} stroke={2} className="shrink-0" aria-hidden />
-            Back
-          </Link>
+          <BackButton
+            fallbackHref={backHref}
+            className="gap-1.5 rounded-1 p-0 leading-[18px] text-[#0a0a0a]/75 hover:text-[#0a0a0a]"
+          />
           <div className="flex min-w-0 items-center gap-2">
             <div data-tour="download-button">
               <Button

@@ -101,7 +101,6 @@ export default async function EventDetailPage({
       />
       <EntityCover
         backHref="/events"
-        backLabel="Events"
         title={name}
         // imageSrc={cover.coverUrl}
         imageAlt={name}
