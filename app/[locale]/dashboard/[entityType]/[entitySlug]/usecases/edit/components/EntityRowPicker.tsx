@@ -25,6 +25,12 @@ export interface EntityRow {
   kind?: EntityRowVariant;
   imageUrl?: string | null;
   href?: string;
+  /**
+   * The search text the server matched this row for. Such a row is shown for
+   * that text even when its title and subtitle do not contain it (e.g. a person
+   * found by their full email address, which the backend does not send back).
+   */
+  matchedSearch?: string;
 }
 
 export type EntityRowPickerHandle = {
@@ -308,10 +314,17 @@ export const EntityRowPicker = forwardRef<
       return next.length === prev.length ? prev : next;
     });
   }
+  const normalizedQuery = query.trim().toLowerCase();
   const visible = options.filter((item) => {
     if (selectedIds.has(item.id)) return false;
     if (pendingAdds.some((pending) => pending.id === item.id)) return false;
     if (serverPaged) return true;
+    if (
+      normalizedQuery &&
+      item.matchedSearch?.trim().toLowerCase() === normalizedQuery
+    ) {
+      return true;
+    }
     return `${item.title} ${item.subtitle ?? ''}`
       .toLowerCase()
       .includes(query.toLowerCase());

@@ -337,6 +337,7 @@ export function DetailsStep({ publicationId }: { publicationId?: string }) {
       title: item.fullName,
       subtitle: item.username,
       imageUrl: mediaUrl(item.profilePicture?.url) || undefined,
+      matchedSearch: userSearch,
     })) ?? [];
 
   return (
