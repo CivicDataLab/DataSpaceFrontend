@@ -1,0 +1,265 @@
+'use client';
+
+import { useRef } from 'react';
+import Image from 'next/image';
+import Link from 'next/link';
+import * as Sentry from '@sentry/nextjs';
+import {
+  IconArrowRight,
+  IconBook,
+  IconDatabase,
+  IconPhotoOff,
+  IconShare,
+  IconUsers,
+} from '@tabler/icons-react';
+import { Button, Popover } from 'opub-ui';
+
+import { BackButton } from '@/components/BackButton';
+import type { SdgGoal } from '@/components/sdg-goals/sdg-goal';
+import { SdgGoals } from '@/components/sdg-goals/SdgGoals';
+import { downloadCardImage } from '@/components/share-panel/download-card';
+import { SharePanel } from '@/components/share-panel/SharePanel';
+
+type CollaborativeHeroProps = {
+  backHref: string | null;
+  /** Prefix for links to other pages; the platform address on a subdomain. */
+  linkBase: string;
+  pageUrl: string;
+  title: string;
+  tags: string[];
+  sdgs: SdgGoal[];
+  imageSrc: string | null;
+  collaborateHref: string | null;
+  counts: {
+    peopleAndOrganisations: number;
+    datasetsAndUseCases: number;
+    publications: number;
+  };
+};
+
+export function CollaborativeHero({
+  backHref,
+  linkBase,
+  pageUrl,
+  title,
+  tags,
+  sdgs,
+  imageSrc,
+  collaborateHref,
+  counts,
+}: CollaborativeHeroProps) {
+  const visualRef = useRef<HTMLDivElement>(null);
+
+  return (
+    <section
+      id="introduction"
+      aria-labelledby="introduction-heading"
+      className="scroll-mt-[112px] bg-white"
+    >
+      <div className="mx-auto box-border flex min-w-0 max-w-[1480px] flex-col gap-6 px-4 pb-10 pt-8 text-[#0a0a0a] md:px-6 lg:px-8 lg:pb-[56px] lg:pt-10 xl:px-10">
+        <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-3">
+          {backHref ? (
+            <BackButton
+              fallbackHref={backHref}
+              className="-ml-3 h-9 gap-2 rounded-[10px] px-3 py-0 leading-[20px] text-[#6b6b6b] hover:bg-[#e4e4e6] hover:text-[#0a0a0a]"
+            />
+          ) : (
+            <span />
+          )}
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            {collaborateHref ? (
+              <Button
+                kind="primary"
+                url={collaborateHref}
+                external
+                className="!inline-flex !h-[44px] !items-center !justify-center !gap-2 !rounded-[10px] !bg-primaryBlue !px-6 !py-0 !text-[16px] !font-medium !leading-[24px] !text-white hover:!bg-[#234c74]"
+              >
+                <span className="inline-flex items-center gap-2 text-[16px] font-medium leading-[24px]">
+                  Collaborate
+                  <IconArrowRight size={16} stroke={2} aria-hidden />
+                  <span className="sr-only">(opens in a new tab)</span>
+                </span>
+              </Button>
+            ) : null}
+            <Popover>
+              <Popover.Trigger>
+                <Button
+                  kind="tertiary"
+                  accessibilityLabel="Share collaborative"
+                  // opub-ui Button forwards extra props to the element, but its type omits `title`.
+                  {...{ title: 'Share' }}
+                  className="!m-0 !inline-flex !size-[44px] !min-h-[44px] !min-w-[44px] !items-center !justify-center !rounded-full !border-1 !border-solid !border-primaryBlue !bg-transparent !p-0 !leading-0 !text-primaryBlue hover:!bg-[#0b3865]/5"
+                >
+                  <IconShare
+                    size={20}
+                    stroke={2}
+                    aria-hidden
+                    className="block"
+                  />
+                </Button>
+              </Popover.Trigger>
+              <Popover.Content
+                side="bottom"
+                align="end"
+                sideOffset={8}
+                className="!m-0 !box-border !w-[288px] !rounded-[10px] !border-[0.8px] !border-solid !border-[#e5e5e5] !bg-white !p-2 !font-primary !text-100 !leading-3 !text-[#0a0a0a] !shadow-[0px_4px_16px_0px_rgba(0,0,0,0.05)]"
+              >
+                <SharePanel
+                  label="Share on"
+                  url={pageUrl}
+                  title={title}
+                  showPageActions
+                  downloadLabel="Download visual"
+                  onDownloadCard={() => {
+                    const visual = visualRef.current;
+                    if (visual) {
+                      downloadCardImage(title, visual, {
+                        fileSuffix: 'collaborative',
+                        backgroundColor: '#ffffff',
+                      }).catch((error) => Sentry.captureException(error));
+                    }
+                  }}
+                />
+              </Popover.Content>
+            </Popover>
+          </div>
+        </div>
+
+        <div
+          ref={visualRef}
+          className="grid gap-4 bg-white xl:grid-cols-[39.5fr_60.5fr]"
+        >
+          <div className="flex min-w-0 flex-col gap-4">
+            <div className="flex min-w-0 flex-1 flex-col rounded-[16px] bg-[#f4f4f5] p-6 sm:p-8 xl:p-6">
+              <h1
+                id="introduction-heading"
+                className="min-w-0 text-pretty break-words font-primary text-[32px] font-semi-bold leading-[36px] tracking-[0] text-[#000] sm:text-[44px] sm:leading-[48px] lg:text-[60px] lg:leading-[66px]"
+              >
+                {title}
+              </h1>
+              {tags.length > 0 ? (
+                <ul
+                  className="m-0 mt-6 flex list-none flex-wrap gap-2 p-0"
+                  aria-label="Topics"
+                >
+                  {tags.map((tag) => (
+                    <li key={tag}>
+                      <Link
+                        href={`${linkBase}/search?${new URLSearchParams({ tags: tag, types: 'collaborative' })}`}
+                        className="inline-flex items-center rounded-full border-1 border-solid border-[#e5e5e5] bg-[#f5f5f5] px-[14.4px] py-[2.88px] font-primary text-[17.28px] font-medium leading-[23.04px] tracking-[0] text-[#6b6b6b] transition-colors hover:bg-secondaryOrange hover:text-primaryBlue focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primaryBlue"
+                      >
+                        {tag}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+            {sdgs.length > 0 ? (
+              <SdgTile goals={sdgs} linkBase={linkBase} />
+            ) : null}
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-4">
+            <div className="grid gap-4 min-[520px]:grid-cols-3">
+              <StatTile
+                icon={IconUsers}
+                tone="bg-[#e0e8f2] text-[#2a78d6]"
+                total={counts.peopleAndOrganisations}
+                label={['Contributors', '& organisations']}
+              />
+              <StatTile
+                icon={IconDatabase}
+                tone="bg-[#d4eae2] text-[#1baf7a]"
+                total={counts.datasetsAndUseCases}
+                label={['Datasets', '& use cases']}
+              />
+              <StatTile
+                icon={IconBook}
+                tone="bg-[#f3e8d0] text-[#eda100]"
+                total={counts.publications}
+                label={['Publications']}
+              />
+            </div>
+            <div className="relative min-h-[18rem] flex-1 overflow-hidden rounded-[16px] border-[0.8px] border-solid border-[#e5e5e5] bg-[#f5f5f5] max-sm:aspect-[4/3.9] sm:max-xl:aspect-[16/9.1] xl:min-h-[30rem]">
+              {imageSrc ? (
+                <Image
+                  src={imageSrc}
+                  alt={title}
+                  fill
+                  sizes="(min-width: 1280px) 840px, 100vw"
+                  className="object-cover"
+                  unoptimized
+                  priority
+                />
+              ) : (
+                <div
+                  role="img"
+                  aria-label="No collaborative image available"
+                  className="flex size-full min-h-[18rem] items-center justify-center text-[#6b6b6b]"
+                >
+                  <IconPhotoOff size={40} stroke={1.5} aria-hidden />
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function StatTile({
+  icon: Icon,
+  tone,
+  total,
+  label,
+}: {
+  icon: typeof IconDatabase;
+  tone: string;
+  total: number;
+  label: string[];
+}) {
+  return (
+    <div className="flex min-h-[9.7rem] min-w-0 flex-col justify-center gap-3 rounded-[16px] bg-[#f4f4f5] p-5 sm:p-6">
+      <div className="flex items-center gap-3">
+        <span
+          aria-hidden
+          className={`flex size-[45px] shrink-0 items-center justify-center rounded-full ${tone}`}
+        >
+          <Icon size={17} stroke={1.75} />
+        </span>
+        <p className="font-primary text-[24px] font-semi-bold tabular-nums leading-[30px] tracking-[0] text-primaryBlue">
+          {total.toLocaleString('en-US')}
+        </p>
+      </div>
+      <p className="font-primary text-[14px] font-regular leading-[21px] tracking-[0] text-[#0a0a0a]">
+        {label.map((line) => (
+          <span key={line} className="block">
+            {line}
+          </span>
+        ))}
+      </p>
+    </div>
+  );
+}
+
+/** The collaborative's goal badges, on a grey tile with a caption. */
+function SdgTile({ goals, linkBase }: { goals: SdgGoal[]; linkBase: string }) {
+  return (
+    <div className="flex min-h-[9.7rem] min-w-0 flex-col justify-between gap-3 rounded-[16px] bg-[#f4f4f5] p-5 sm:p-6">
+      <SdgGoals
+        goals={goals}
+        searchNoun="collaboratives"
+        searchHref={(goal) =>
+          `${linkBase}/search?${new URLSearchParams({ sdgs: goal.code, types: 'collaborative' })}`
+        }
+      />
+      <p className="self-end text-right font-primary text-[16px] font-regular leading-[20px] tracking-[0] text-[#0a0a0a]">
+        The <strong className="font-semi-bold">SDG goals</strong>
+        <br />
+        this collaborative works towards
+      </p>
+    </div>
+  );
+}

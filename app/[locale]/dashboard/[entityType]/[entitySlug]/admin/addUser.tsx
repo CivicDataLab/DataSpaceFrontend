@@ -33,7 +33,7 @@ const addUserDoc = graphql(`
     }
   }
 `);
-const allRolesDoc = graphql(`
+export const allRolesDoc = graphql(`
   query AllRolesDoc {
     roles {
       id
@@ -107,7 +107,7 @@ const AddUser = ({
   }>();
 
   const Users = useQuery(
-    [`fetch_users_list`],
+    ['fetch_users_list', searchValue],
     () =>
       GraphQL(
         FetchUsers,
@@ -125,12 +125,10 @@ const AddUser = ({
     }
   );
 
-  const RolesList = useQuery(
-    [`fetch_UseCaseData`],
-    () =>
-      GraphQL(allRolesDoc, {
-        [params.entityType]: params.entitySlug,
-      })
+  const RolesList = useQuery([`fetch_UseCaseData`], () =>
+    GraphQL(allRolesDoc, {
+      [params.entityType]: params.entitySlug,
+    })
   );
 
   const { mutate } = useMutation(
@@ -209,8 +207,7 @@ const AddUser = ({
       });
     }
     setSearchValue(value);
-    setIsDropdownOpen(true); // Keep dropdown open while typing
-    Users.refetch(); // Refetch when search term changes
+    setIsDropdownOpen(true);
   };
 
   const handleSelectOption = (option: SearchUserOption) => {

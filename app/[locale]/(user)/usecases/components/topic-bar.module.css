@@ -1,0 +1,39 @@
+.tag,
+.sector {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 9999px;
+  border-style: solid;
+  border-width: 1px;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  text-decoration: none;
+}
+
+.tag,
+.sector {
+  border-color: #e5e5e5;
+  background: #fff;
+  color: #0a0a0a;
+}
+
+.tag:hover,
+.tag:focus-visible {
+  border-color: #fdb557;
+  background: #fdb557;
+  color: #0b3865;
+}
+
+.sector:hover,
+.sector:focus-visible {
+  background: var(--base-gray-slate-solid-3);
+}
+
+.tag:focus-visible,
+.sector:focus-visible {
+  outline: 2px solid var(--blue-primary-color);
+  outline-offset: 2px;
+}

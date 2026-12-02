@@ -14,6 +14,7 @@ import {
   IconCalendar,
   IconCalendarEvent,
   IconChartBar,
+  IconChartDots2,
   IconChartLine,
   IconChartTreemap,
   IconCheck,
@@ -22,6 +23,7 @@ import {
   IconCircleCheck,
   IconCircleCheckFilled,
   IconCloudUpload,
+  IconCpu,
   IconDatabase,
   IconDatabaseCog,
   IconDatabaseEdit,
@@ -29,10 +31,13 @@ import {
   IconDatabasePlus,
   IconDotsVertical,
   IconDownload,
+  IconEye,
+  IconFileDescription,
   IconFileDownload,
   IconFilePlus,
   IconFileUpload,
   IconFolder,
+  IconFolderStats,
   IconInfoCircle,
   IconLayoutGrid,
   IconLayoutList,
@@ -66,6 +71,7 @@ import {
 } from '@tabler/icons-react';
 
 export const Icons = {
+  eye: IconEye,
   access: IconShieldCheck,
   addDataset: IconDatabasePlus,
   alert: IconAlertCircleFilled,
@@ -96,6 +102,7 @@ export const Icons = {
   notification: IconBellFilled,
   openAccess: IconShieldCheck,
   pencil: IconPencil,
+  publication: IconFileDescription,
   plus: IconPlus,
   registeredAccess: IconShieldStar,
   restrictedAccess: IconShieldLock,
@@ -133,4 +140,7 @@ export const Icons = {
   calendarEvent: IconCalendarEvent,
   fileDownload: IconFileDownload,
   worldPin: IconWorldPin,
+  folderStats: IconFolderStats,
+  iconCpu: IconCpu,
+  IconChartDots2: IconChartDots2,
 };

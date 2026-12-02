@@ -1,20 +1,39 @@
 import { Metadata } from 'next';
 import { graphql } from '@/gql';
+import { notFound, permanentRedirect } from 'next/navigation';
+import { cache } from 'react';
 
-import { GraphQLPublic } from '@/lib/api';
+import { GraphQLPublic, nullIfMissing } from '@/lib/api';
+import { isIntegerId, publicHref, publicPageUrl } from '@/lib/public-link';
 import { generatePageMetadata } from '@/lib/utils';
+import { getUseCaseSummaryExcerpt } from '@/app/[locale]/dashboard/[entityType]/[entitySlug]/usecases/edit/content-document';
 import UseCaseDetailClient from './UsecaseDetailsClient';
 
-const UseCaseInfoQuery = graphql(`
-  query UseCaseInfo($pk: ID!) {
-    useCase(pk: $pk) {
-      id
+const useCaseMetaQuery = graphql(`
+  query UseCaseInfo($publicId: String!) {
+    useCaseBySlug(publicId: $publicId) {
       title
       summary
-      slug
-      logo {
-        path
+      urlSlug
+      tags {
+        id
+        value
       }
+    }
+  }
+`);
+
+// Metadata and the page both need this; `cache` sends one request per render.
+const getUseCaseMeta = cache((publicId: string) =>
+  GraphQLPublic(useCaseMetaQuery, {}, { publicId })
+);
+
+const useCaseLegacyMetaQuery = graphql(`
+  query UseCaseLegacyInfo($pk: ID!) {
+    useCase(pk: $pk) {
+      title
+      summary
+      urlSlug
       tags {
         id
         value
@@ -29,48 +48,63 @@ export async function generateMetadata({
   params: Promise<{ useCaseSlug: string }>;
 }): Promise<Metadata> {
   const { useCaseSlug } = await params;
-  try {
-    const data = await GraphQLPublic(UseCaseInfoQuery, {}, { pk: useCaseSlug });
-    const UseCase = data?.useCase;
+  const useCase = isIntegerId(useCaseSlug)
+    ? (
+        await GraphQLPublic(useCaseLegacyMetaQuery, {}, { pk: useCaseSlug }).catch(
+          () => null
+        )
+      )?.useCase
+    : (
+        await getUseCaseMeta(useCaseSlug).catch(() => null)
+      )?.useCaseBySlug;
+  const segment = useCase?.urlSlug || useCaseSlug;
+  const description =
+    getUseCaseSummaryExcerpt(useCase?.summary) ||
+    `Explore open data and curated datasets in the ${useCase?.title ?? 'this'} sector.`;
 
-    return generatePageMetadata({
-      title: `${UseCase?.title} | Sector Data | CivicDataSpace`,
-      description:
-        UseCase?.summary ||
-        `Explore open data and curated datasets in the ${UseCase?.title} sector.`,
-      keywords: UseCase?.tags?.map((tag) => tag.value) || [],
-      openGraph: {
-        type: 'article',
-        locale: 'en_US',
-        url: `${process.env.NEXT_PUBLIC_PLATFORM_URL}/usecases/${useCaseSlug}`,
-        title: `${UseCase?.title} | Sector Data | CivicDataSpace`,
-        description:
-          UseCase?.summary ||
-          `Explore open data and curated datasets in the ${UseCase?.title} sector.`,
-        siteName: 'CivicDataSpace',
-        image: `${process.env.NEXT_PUBLIC_PLATFORM_URL}/og.png`,
-      },
-    });
-  } catch (error) {
-    // Fallback to generic metadata if the API call fails
-    console.error('Error fetching use case info:', error);
-    return generatePageMetadata({
-      title: `Use Case Details | CivicDataSpace`,
-      description: `Explore open data and curated datasets in this use case.`,
-      keywords: ['usecase', 'data', 'civic', 'open data'],
-      openGraph: {
-        type: 'article',
-        locale: 'en_US',
-        url: `${process.env.NEXT_PUBLIC_PLATFORM_URL}/usecases/${useCaseSlug}`,
-        title: `Use Case Details | CivicDataSpace`,
-        description: `Explore open data and curated datasets in this use case.`,
-        siteName: 'CivicDataSpace',
-        image: `${process.env.NEXT_PUBLIC_PLATFORM_URL}/og.png`,
-      },
-    });
-  }
+  return generatePageMetadata({
+    title: `${useCase?.title ?? 'Use Case Details'} | Sector Data | CivicDataSpace`,
+    description,
+    keywords: useCase?.tags?.map((tag) => tag.value) || [
+      'usecase',
+      'data',
+      'civic',
+      'open data',
+    ],
+    openGraph: {
+      type: 'article',
+      locale: 'en_US',
+      url: publicPageUrl('usecases', segment),
+      title: `${useCase?.title ?? 'Use Case Details'} | Sector Data | CivicDataSpace`,
+      description,
+      siteName: 'CivicDataSpace',
+      image: `${process.env.NEXT_PUBLIC_PLATFORM_URL}/og.png`,
+    },
+  });
 }
 
-export default function Page() {
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ useCaseSlug: string }>;
+}) {
+  const { useCaseSlug } = await params;
+
+  if (isIntegerId(useCaseSlug)) {
+    const data = await GraphQLPublic(
+      useCaseLegacyMetaQuery,
+      {},
+      { pk: useCaseSlug }
+    ).catch(() => null);
+    const urlSlug = data?.useCase?.urlSlug;
+    if (urlSlug && urlSlug !== useCaseSlug) {
+      permanentRedirect(publicHref('usecases', urlSlug, urlSlug));
+    }
+  }
+
+  // Unknown use cases are 404; an API outage still shows the error page.
+  const data = await getUseCaseMeta(useCaseSlug).catch(nullIfMissing);
+  if (!data?.useCaseBySlug) notFound();
+
   return <UseCaseDetailClient />;
 }

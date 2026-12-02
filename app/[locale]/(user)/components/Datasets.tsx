@@ -14,7 +14,8 @@ import {
   Text,
 } from 'opub-ui';
 
-import { cn } from '@/lib/utils';
+import { publicHref } from '@/lib/public-link';
+import { cn, mediaUrl } from '@/lib/utils';
 import { Icons } from '@/components/icons';
 import { DatasetListingSkeleton } from '@/components/loading';
 import { stripMarkdown } from '../search/components/UnifiedListingComponent';
@@ -40,6 +41,7 @@ interface DatasetPublisher {
 
 interface DatasetResult {
   id: string | number;
+  url_slug?: string | null;
   title: string;
   description?: string;
   modified: string;
@@ -65,11 +67,14 @@ const Datasets = () => {
   useEffect(() => {
     fetchDatasets('?sort=recent&size=5&page=1&sort=recent')
       .then((res) => {
-        setFacets(res);
+        if (res && typeof res === 'object' && Array.isArray(res.results)) {
+          setFacets(res);
+        }
         setIsLoading(false);
       })
       .catch((err) => {
         console.error(err);
+        setIsLoading(false);
       });
   }, []);
 
@@ -175,17 +180,17 @@ const Datasets = () => {
                         {
                           icon: item.is_individual_dataset
                             ? item?.user?.profile_picture
-                              ? `${process.env.NEXT_PUBLIC_BACKEND_URL}/${item.user.profile_picture}`
+                              ? mediaUrl(item.user.profile_picture)
                               : '/profile.png'
                             : item?.organization?.logo
-                              ? `${process.env.NEXT_PUBLIC_BACKEND_URL}/${item.organization.logo}`
+                              ? mediaUrl(item.organization.logo)
                               : '/org.png',
                           label: 'Published by',
                         },
                       ]}
                       variation={'collapsed'}
                       iconColor="metadata"
-                      href={`/datasets/${item.id}`}
+                      href={publicHref('datasets', item.url_slug, item.id)}
                       withViewButton={false}
                       // type={[
                       //   {

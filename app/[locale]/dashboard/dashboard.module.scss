@@ -4,18 +4,38 @@
     gap var(--duration-200) var(--ease-in-out);
 
   &:hover {
-    background-color: var(--surface-selected);
+    background-color: var(--surface-subdued);
   }
 }
 
 .Selected {
   background-color: var(--surface-selected);
+  --icon-default: var(--blue-primary-color);
 
   svg {
-    color: var(--icon-success);
+    color: var(--blue-primary-color);
+    stroke: var(--blue-primary-color);
   }
 }
 
 .Collapse {
-  transition: flex-basis var(--duration-300) var(--ease-in-out);
+  transition: width var(--duration-300) var(--ease-in-out);
+}
+
+.NavScroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--base-gray-slate-solid-7) transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background-color: var(--base-gray-slate-solid-7);
+    border-radius: 999px;
+  }
 }

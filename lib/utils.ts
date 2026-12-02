@@ -51,7 +51,9 @@ export interface JsonLdSchema {
 }
 
 export function generateJsonLd(schema: JsonLdSchema): string {
-  return JSON.stringify(schema, null, 2);
+  // JSON.stringify leaves "<" intact. Inside a script tag that ends the tag
+  // early, so a description can break out of the JSON-LD block.
+  return JSON.stringify(schema, null, 2).replace(/</g, '\\u003c');
 }
 
 export function cn(...inputs: ClassNameValue[]) {
@@ -61,6 +63,7 @@ export function cn(...inputs: ClassNameValue[]) {
 export function formatDate(input: string | number | null): string | null {
   if (input === null || input === undefined) return null;
   const date = new Date(input);
+  if (Number.isNaN(date.getTime())) return null;
   return date.toLocaleDateString('en-US', {
     month: 'long',
     day: 'numeric',
@@ -114,6 +117,16 @@ export const blobToBase64 = function (blob: Blob) {
   reader.readAsDataURL(blob);
 };
 
+// Media lives in S3 and the API returns absolute URLs. Search documents indexed
+// before the move still hold backend-relative paths ("public/files/..."), so
+// those keep the backend prefix, which redirects them to S3.
+export function mediaUrl(url?: string | null): string {
+  if (!url) return '';
+  if (/^https?:\/\//.test(url)) return url;
+  const base = (process.env.NEXT_PUBLIC_BACKEND_URL ?? '').replace(/\/+$/, '');
+  return `${base}/${url.replace(/^\/+/, '')}`;
+}
+
 // function to convert bytes into friendly format
 export function bytesToSize(bytes: number) {
   const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
@@ -164,22 +177,6 @@ export function formatDateString(
       });
 }
 
-export async function getWebsiteTitle(url: string): Promise<string | null> {
-  try {
-    const response = await fetch(url);
-    const html = await response.text();
-
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(html, 'text/html');
-
-    const title = doc.querySelector('title');
-    return title?.innerText || null;
-  } catch (error) {
-    console.error('Failed to fetch website title:', error);
-    return null;
-  }
-}
-
 // Feature Sitemaps
 export const getSiteMapConfig = () => ({
   itemsPerPage: parseInt(process.env.FEATURE_SITEMAP_ITEMS_PER_PAGE || '1000'),
@@ -223,6 +220,7 @@ export const ENTITY_CONFIG: ENTITY_CONFIG_TYPE = {
     graphqlQuery: `query SitemapAIModels {
       aiModels(filters: { isPublic: true, status: ACTIVE }) {
         id
+        urlSlug
         updatedAt
       }
     }`,
@@ -234,6 +232,7 @@ export const ENTITY_CONFIG: ENTITY_CONFIG_TYPE = {
     graphqlQuery: `query PublishedUseCasesList {
       publishedUseCases {
         id
+        urlSlug
         slug
       }
     }`,
@@ -292,6 +291,18 @@ export const ENTITY_CONFIG: ENTITY_CONFIG_TYPE = {
     }`,
     queryResKey: 'activeSectors',
     path: 'sectors',
+  },
+  publications: {
+    source: 'graphql',
+    graphqlQuery: `query SitemapPublications {
+      publications(includePublic: true, filters: { status: PUBLISHED }) {
+        id
+        urlSlug
+        modified
+      }
+    }`,
+    queryResKey: 'publications',
+    path: 'publications',
   },
 };
 export const extractPublisherId = (publisherSlug: string): string => {

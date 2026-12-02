@@ -8,7 +8,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Card, Icon, Spinner, Text } from 'opub-ui';
 
 import { GraphQL } from '@/lib/api';
-import { cn, extractPublisherId } from '@/lib/utils';
+import { publicHref } from '@/lib/public-link';
+import { cn, extractPublisherId, mediaUrl } from '@/lib/utils';
 import { Icons } from '@/components/icons';
 import { stripMarkdown } from '../../search/components/UnifiedListingComponent';
 
@@ -16,6 +17,7 @@ const userPublishedDatasetsDoc = graphql(`
   query userPublishedDatasetsList($userId: ID!) {
     userPublishedDatasets(userId: $userId) {
       id
+      urlSlug
       title
       downloadCount
       id
@@ -63,6 +65,7 @@ const organizationPublishedDatasetsDoc = graphql(`
   query organizationPublishedDatasetsList($organizationId: ID!) {
     organizationPublishedDatasets(organizationId: $organizationId) {
       id
+      urlSlug
       title
       downloadCount
       id
@@ -202,17 +205,17 @@ const Datasets = ({ type }: { type: 'organization' | 'Publisher' }) => {
                 {
                   icon: item.isIndividualDataset
                     ? item?.user?.profilePicture
-                      ? `${process.env.NEXT_PUBLIC_BACKEND_URL}/${item.user.profilePicture.url}`
+                      ? mediaUrl(item.user.profilePicture.url)
                       : '/profile.png'
                     : item?.organization?.logo
-                      ? `${process.env.NEXT_PUBLIC_BACKEND_URL}/${item.organization.logo.url}`
+                      ? mediaUrl(item.organization.logo.url)
                       : '/org.png',
                   label: 'Published by',
                 },
               ]}
               variation={'collapsed'}
               iconColor="warning"
-              href={`/datasets/${item.id}`}
+              href={publicHref('datasets', item.urlSlug, item.id)}
               withViewButton={false}
             />
           ))

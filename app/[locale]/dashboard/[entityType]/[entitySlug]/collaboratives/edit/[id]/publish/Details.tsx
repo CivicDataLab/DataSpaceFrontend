@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { Tag, Text } from 'opub-ui';
 
-import { getWebsiteTitle } from '@/lib/utils';
+import { websiteLabel } from '@/lib/public-entity';
+import { mediaUrl } from '@/lib/utils';
+import MediaImage from '@/components/MediaImage';
 import { RichTextRenderer } from '@/components/RichTextRenderer';
 
 interface NamedItem {
@@ -27,47 +27,19 @@ interface CollaborativePublishDetails {
     value?: string | null;
     metadataItem?: { label?: string | null } | null;
   }> | null;
-  logo?: { path?: string | null } | null;
-  coverImage?: { path?: string | null } | null;
+  logo?: { url?: string | null } | null;
+  coverImage?: { url?: string | null } | null;
 }
 
 interface DetailsProps {
-  data?: { collaboratives?: Array<CollaborativePublishDetails | null> | null } | null;
+  data?: {
+    collaboratives?: Array<CollaborativePublishDetails | null> | null;
+  } | null;
 }
 
 const Details = ({ data }: DetailsProps) => {
   const collaborative = data?.collaboratives?.[0];
   const platformUrl = collaborative?.platformUrl;
-  const [platformTitle, setPlatformTitle] = useState<string | null>(
-    platformUrl === null ? 'N/A' : null
-  );
-  const [prevPlatformUrl, setPrevPlatformUrl] = useState(platformUrl);
-  if (platformUrl !== prevPlatformUrl) {
-    setPrevPlatformUrl(platformUrl);
-    if (platformUrl === null) {
-      setPlatformTitle('N/A');
-    }
-  }
-
-  useEffect(() => {
-    if (!collaborative || platformUrl === null) return;
-
-    const fetchTitle = async () => {
-      try {
-        const urlItem = collaborative?.platformUrl;
-
-        if (urlItem && typeof urlItem === 'object' && urlItem.value) {
-          const title = await getWebsiteTitle(urlItem.value);
-          setPlatformTitle(title);
-        }
-      } catch (error) {
-        console.error('Error fetching website title:', error);
-      }
-    };
-
-    fetchTitle();
-  }, [collaborative, platformUrl]);
-
   const platformHref =
     typeof platformUrl === 'string'
       ? platformUrl
@@ -168,7 +140,7 @@ const Details = ({ data }: DetailsProps) => {
                     color="highlight"
                     variant="bodyMd"
                   >
-                    {platformTitle?.trim() ? platformTitle : 'Open Link'}
+                    {websiteLabel(platformHref) || platformHref}
                   </Text>
                 </Link>
               </div>
@@ -182,8 +154,8 @@ const Details = ({ data }: DetailsProps) => {
                   Logo:
                 </Text>
               </div>
-              <Image
-                src={`${process.env.NEXT_PUBLIC_BACKEND_URL}/${collaborative.logo.path?.replace('/code/files/', '') ?? ''}`}
+              <MediaImage
+                src={mediaUrl(collaborative.logo.url ?? '')}
                 alt={collaborative.title ?? ''}
                 width={240}
                 className="object-contain"
@@ -198,8 +170,8 @@ const Details = ({ data }: DetailsProps) => {
                   Cover Image:
                 </Text>
               </div>
-              <Image
-                src={`${process.env.NEXT_PUBLIC_BACKEND_URL}/${collaborative.coverImage.path?.replace('/code/files/', '') ?? ''}`}
+              <MediaImage
+                src={mediaUrl(collaborative.coverImage.url ?? '')}
                 alt={collaborative.title ?? ''}
                 width={240}
                 className="object-contain"

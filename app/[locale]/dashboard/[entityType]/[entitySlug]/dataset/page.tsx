@@ -1,39 +1,47 @@
 'use client';
 
+import { useState } from 'react';
+import { useParams, useRouter } from 'next/navigation';
 import { graphql } from '@/gql';
 import {
   DatasetStatus,
   DatasetType as GqlDatasetType,
-  Ordering,
 } from '@/gql/generated/graphql';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { useParams, useRouter } from 'next/navigation';
-import { parseAsString, useQueryState } from 'nuqs';
-import { Button, DataTable, IconButton, Text, toast } from 'opub-ui';
-import { useEffect, useState } from 'react';
-
-import { Icons } from '@/components/icons';
-import { LinkButton } from '@/components/Link';
-import { Loading } from '@/components/loading';
 import { useTourTrigger } from '@/hooks/use-tour-trigger';
-import { GraphQL } from '@/lib/api';
-import { formatDate } from '@/lib/utils';
-import { ActionBar } from './components/action-bar';
-import { Content } from './components/content';
-import { DatasetType, DatasetTypeModal } from './components/dataset-type-modal';
-import { Navigation } from './components/navigate-org-datasets';
+import { IconFileText } from '@tabler/icons-react';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { toast, type ColumnFilterConfig } from 'opub-ui';
 
-const allDatasetsQueryDoc = graphql(`
-  query allDatasetsQuery($filters: DatasetFilter, $order: DatasetOrder) {
-    datasets(filters: $filters, order: $order) {
-      title
-      id
-      created
-      modified
-      datasetType
-    }
-  }
-`);
+import { GraphQL } from '@/lib/api';
+import {
+  listingRowActions,
+  ListingStatus,
+  ListingTitle,
+  ProviderListingTable,
+} from '../provider-flow/ProviderListingTable';
+import {
+  errorMessage,
+  listingEmptyLabel,
+  listingOwner,
+  listingQueryOptions,
+  listingQuerySettled,
+  sectorGeographyFilters,
+  toApiFilters,
+  useListingFacets,
+  useProviderTable,
+  useSettledStatusCounts,
+} from '../provider-flow/table-listing';
+import { DatasetType, DatasetTypeModal } from './components/dataset-type-modal';
+import {
+  DATASET_FIELD_MAP,
+  DATASET_TAB_KEYS,
+  DATASET_TABLE_STATUSES,
+  DATASET_TYPE_FILTER_OPTIONS,
+  DatasetListingRow,
+  datasetsTableQueryDoc,
+  INITIAL_DATASET_SORT,
+  toListingRows,
+} from './listing';
 
 const createDatasetMutationDoc = graphql(`
   mutation GenerateDatasetName($createInput: CreateDatasetInput) {
@@ -60,18 +68,74 @@ const deleteDatasetMutationDoc = graphql(`
   }
 `);
 
-const unPublishDataset = graphql(`
+const unpublishDatasetMutationDoc = graphql(`
   mutation unPublishDatasetMutation($datasetId: UUID!) {
     unPublishDataset(datasetId: $datasetId) {
       __typename
       ... on TypeDataset {
         id
         title
-        created
       }
     }
   }
 `);
+
+interface DatasetTableCell {
+  row: { original: DatasetListingRow };
+}
+
+const datasetColumns = [
+  {
+    accessorKey: 'title',
+    header: 'Dataset',
+    searchable: true,
+    meta: { truncate: true },
+    cell: ({ row }: DatasetTableCell) => (
+      <ListingTitle icon={IconFileText} label={row.original.title} />
+    ),
+  },
+  {
+    accessorKey: 'datasetType',
+    header: 'Dataset Type',
+    meta: { optional: true },
+  },
+  {
+    accessorKey: 'sector',
+    header: 'Sector',
+    maxSize: 160,
+    meta: { optional: true, truncate: true },
+  },
+  {
+    accessorKey: 'geography',
+    header: 'Geography',
+    maxSize: 160,
+    meta: { optional: true, truncate: true },
+  },
+  {
+    accessorKey: 'files',
+    header: 'Files',
+    meta: { optional: true },
+  },
+  {
+    accessorKey: 'status',
+    header: 'Status',
+    meta: { optional: true },
+    cell: ({ row }: DatasetTableCell) => (
+      <ListingStatus
+        published={row.original.status === DatasetStatus.Published}
+        label={
+          row.original.status === DatasetStatus.Published
+            ? 'Published'
+            : 'Draft'
+        }
+      />
+    ),
+  },
+  {
+    accessorKey: 'modified',
+    header: 'Last Updated',
+  },
+];
 
 export default function DatasetPage() {
   useTourTrigger(true, 1500);
@@ -79,278 +143,166 @@ export default function DatasetPage() {
   const params = useParams<{ entityType?: string; entitySlug?: string }>();
   const entityType = params?.entityType;
   const entitySlug = params?.entitySlug;
+  const ownerArgs = listingOwner(entityType, entitySlug);
+  const isValidParams = ownerArgs !== null;
 
-  const isValidParams =
-    typeof entityType === 'string' && typeof entitySlug === 'string';
-
-  const ownerArgs: Record<string, string> | null = isValidParams
-    ? { [entityType]: entitySlug }
-    : null;
-
-  const [navigationTab, setNavigationTab] = useQueryState(
-    'tab',
-    parseAsString.withDefault('drafts')
-  );
   const [isTypeModalOpen, setIsTypeModalOpen] = useState(false);
+  const table = useProviderTable(DATASET_TAB_KEYS, INITIAL_DATASET_SORT);
+  const facets = useListingFacets(entityType, entitySlug);
 
-  const AllDatasetsQuery = useQuery(
-      [
-        `fetch_datasets_org_dashboard`,
-        entityType,
-        entitySlug,
-        navigationTab ?? 'drafts',
-      ],
-      () =>
-        GraphQL(allDatasetsQueryDoc, ownerArgs || {}, {
-          filters: {
-            status:
-              navigationTab === 'published'
-                ? DatasetStatus.Published
-                : DatasetStatus.Draft,
-          },
-          order: { modified: Ordering.Desc },
-        }),
-      { enabled: isValidParams }
-    );
-
-  useEffect(() => {
-    if (isValidParams) {
-      AllDatasetsQuery.refetch();
+  const datasetsQuery = useQuery(
+    [
+      'datasets_table',
+      entityType,
+      entitySlug,
+      table.filters,
+      table.sorting,
+      table.pagination,
+    ],
+    () =>
+      GraphQL(datasetsTableQueryDoc, ownerArgs || {}, {
+        filters: toApiFilters(table.filters, DATASET_FIELD_MAP),
+        sortOptions: table.sorting,
+        limit: table.pagination.limit,
+        offset: table.pagination.offset,
+      }),
+    {
+      enabled: isValidParams,
+      ...listingQueryOptions,
     }
-  }, [navigationTab, isValidParams, AllDatasetsQuery]);
+  );
 
-  const DeleteDatasetMutation = useMutation(
-    [`delete_dataset`],
+  const statusCounts = useSettledStatusCounts(
+    datasetsQuery.data?.datasetsTable.statusCounts,
+    listingQuerySettled(datasetsQuery),
+    DATASET_TAB_KEYS
+  );
+
+  const deleteDatasetMutation = useMutation(
+    ['delete_dataset'],
     (data: { datasetId: string }) =>
       GraphQL(deleteDatasetMutationDoc, ownerArgs || {}, {
         datasetId: data.datasetId,
       }),
     {
       onSuccess: () => {
-        toast(`Deleted dataset successfully`);
-        if (isValidParams) {
-          AllDatasetsQuery.refetch();
-        }
+        toast('Deleted dataset successfully');
+        datasetsQuery.refetch();
       },
       onError: (err: unknown) => {
-        const message =
-          typeof err === 'object' &&
-          err !== null &&
-          'message' in err &&
-          typeof err.message === 'string'
-            ? err.message.split(':')[0]
-            : 'Unknown error';
-        toast('Error:  ' + message);
-      },
-    }
-  );
-  const CreateDatasetMutation = useMutation(
-      (datasetType: GqlDatasetType) =>
-        GraphQL(createDatasetMutationDoc, ownerArgs || {}, {
-          createInput: { datasetType },
-        }),
-      {
-        onSuccess: (data) => {
-          setIsTypeModalOpen(false);
-          if (data.addDataset.success) {
-            toast('Dataset created successfully!');
-            if (isValidParams && entityType && entitySlug) {
-              const datasetId = data?.addDataset?.data?.id;
-              // Route to edit page - prompt datasets will show additional fields there
-              router.push(
-                `/dashboard/${entityType}/${entitySlug}/dataset/${datasetId}/edit/metadata`
-              );
-            }
-          } else {
-            const errorMessage =
-              data.addDataset.errors?.fieldErrors?.[0]?.messages[0] ??
-              'Unable to create dataset';
-            toast('Error: ' + errorMessage);
-          }
-        },
-      }
-    );
-  const UnpublishDatasetMutation = useMutation(
-    [`unpublish_dataset`],
-    (data: { datasetId: string }) =>
-      GraphQL(unPublishDataset, ownerArgs || {}, { datasetId: data.datasetId }),
-    {
-      onSuccess: () => {
-        toast(`Unpublished dataset successfully`);
-        if (isValidParams) {
-          AllDatasetsQuery.refetch();
-        }
-      },
-      onError: (err: unknown) => {
-        const message =
-          typeof err === 'object' &&
-          err !== null &&
-          'message' in err &&
-          typeof err.message === 'string'
-            ? err.message.split(':')[0]
-            : 'Unknown error';
-        toast('Error:  ' + message);
+        toast('Error:  ' + errorMessage(err));
       },
     }
   );
 
-  if (!isValidParams) {
+  const unpublishDatasetMutation = useMutation(
+    ['unpublish_dataset'],
+    (data: { datasetId: string }) =>
+      GraphQL(unpublishDatasetMutationDoc, ownerArgs || {}, {
+        datasetId: data.datasetId,
+      }),
+    {
+      onSuccess: () => {
+        toast('Unpublished dataset successfully');
+        datasetsQuery.refetch();
+      },
+      onError: (err: unknown) => {
+        toast('Error:  ' + errorMessage(err));
+      },
+    }
+  );
+
+  const createDatasetMutation = useMutation(
+    (datasetType: GqlDatasetType) =>
+      GraphQL(createDatasetMutationDoc, ownerArgs || {}, {
+        createInput: { datasetType },
+      }),
+    {
+      onSuccess: (data) => {
+        setIsTypeModalOpen(false);
+        if (data.addDataset.success) {
+          toast('Dataset created successfully!');
+          if (isValidParams && entityType && entitySlug) {
+            const datasetId = data?.addDataset?.data?.id;
+            router.push(
+              `/dashboard/${entityType}/${entitySlug}/dataset/${datasetId}/edit/resources`
+            );
+          }
+        } else {
+          const message =
+            data.addDataset.errors?.fieldErrors?.[0]?.messages[0] ??
+            'Unable to create dataset';
+          toast('Error: ' + message);
+        }
+      },
+    }
+  );
+
+  const filterConfig: ColumnFilterConfig[] = [
+    {
+      columnId: 'datasetType',
+      type: 'select',
+      options: DATASET_TYPE_FILTER_OPTIONS,
+    },
+    ...sectorGeographyFilters(facets),
+  ];
+
+  if (!isValidParams || !entityType || !entitySlug) {
     return null;
   }
 
-  const navigationOptions = [
-    {
-      label: 'Drafts',
-      url: `drafts`,
-      selected: navigationTab === 'drafts',
-    },
-    {
-      label: 'Published',
-      url: `published`,
-      selected: navigationTab === 'published',
-    },
-  ];
-
-  interface DatasetTableRow {
-    title: string;
-    id: string;
-    datasetType?: string | null;
-    created: string;
-    modified: string;
-  }
-
-  interface DatasetTableCell {
-    row: { original: DatasetTableRow };
-  }
-
-  const datasetsListColumns = [
-    {
-      accessorKey: 'title',
-      header: 'Title',
-      cell: ({ row }: DatasetTableCell) =>
-        navigationTab === 'published' ? (
-          <Text title={row.original.title}>{row.original.title}</Text>
-        ) : (
-          <LinkButton
-            kind="tertiary"
-            size="medium"
-            href={`/dashboard/${entityType}/${entitySlug}/dataset/${row.original.id}/edit/metadata`}
-          >
-            {row.original.title}
-          </LinkButton>
-        ),
-    },
-    {
-      accessorKey: 'datasetType',
-      header: 'Type',
-      cell: ({ row }: DatasetTableCell) => (
-        <Text>{row.original.datasetType === 'PROMPT' ? 'Prompt' : 'Data'}</Text>
-      ),
-    },
-    { accessorKey: 'created', header: 'Date Created' },
-    { accessorKey: 'modified', header: 'Date Modified' },
-    {
-      accessorKey: 'delete',
-      header: 'Delete',
-      cell: ({ row }: DatasetTableCell) =>
-        navigationTab === 'published' ? (
-          <Button
-            size="medium"
-            kind="tertiary"
-            onClick={() => {
-              UnpublishDatasetMutation.mutate({
-                datasetId: row.original?.id,
-              });
-            }}
-          >
-            Unpublish
-          </Button>
-        ) : (
-          <IconButton
-            size="medium"
-            icon={Icons.delete}
-            color="interactive"
-            onClick={() => {
-              DeleteDatasetMutation.mutate({
-                datasetId: row.original?.id,
-              });
-            }}
-          >
-            Delete
-          </IconButton>
-        ),
-    },
-  ];
-
-  const generateTableData = (
-    list: {
-      title: string;
-      id: string;
-      datasetType?: string | null;
-      created?: string | null;
-      modified?: string | null;
-    }[]
-  ) => {
-    return list.map((item) => {
-      return {
-        title: item.title,
-        id: item.id,
-        datasetType: item.datasetType,
-        created: formatDate(item.created ?? null) || '',
-        modified: formatDate(item.modified ?? null) || '',
-      };
-    });
-  };
+  const rows = toListingRows(datasetsQuery.data?.datasetsTable.data ?? []);
 
   return (
     <>
-      <div className="mt-8 flex h-full flex-col">
-        <Navigation
-          setNavigationTab={setNavigationTab}
-          options={navigationOptions}
-          data-tour="sidebar"
-        />
-
-        { (AllDatasetsQuery.data?.datasets.length ?? 0) > 0 ? (
-          <div className="mt-6">
-            <ActionBar
-              title={
-                navigationOptions.find((item) => item.selected)?.label || ''
-              }
-              primaryAction={{
-                content: 'Add New Dataset',
-                onAction: () => setIsTypeModalOpen(true),
-              }}
-              data-tour="create-dataset"
-            />
-
-            <DataTable
-              columns={datasetsListColumns}
-              rows={generateTableData(AllDatasetsQuery.data?.datasets ?? [])}
-              hideSelection
-              hideViewSelector
-              data-tour="my-datasets"
-            />
-          </div>
-        ) : AllDatasetsQuery.isLoading ? (
-          <Loading />
-        ) : (
-          <Content onAddNew={() => setIsTypeModalOpen(true)} />
+      <ProviderListingTable
+        title="Datasets"
+        subtitle="Discover, create and manage datasets on CivicDataSpace."
+        addLabel="Create Dataset"
+        onAdd={() => setIsTypeModalOpen(true)}
+        placeholder="Search datasets..."
+        columns={datasetColumns}
+        rows={rows}
+        sortColumns={['title', 'modified']}
+        filters={filterConfig}
+        statuses={DATASET_TABLE_STATUSES}
+        emptyLabel={listingEmptyLabel(
+          table.filters,
+          table.status,
+          'No datasets yet'
         )}
+        loading={datasetsQuery.isFetching}
+        loadError={datasetsQuery.isError && !datasetsQuery.isFetching}
+        onRetry={() => datasetsQuery.refetch()}
+        totalRows={datasetsQuery.data?.datasetsTable.totalItemsCount ?? 0}
+        statusCounts={statusCounts}
+        table={table}
+        tourId="my-datasets"
+        getRowActions={(row: DatasetListingRow) =>
+          listingRowActions({
+            published: row.status === DatasetStatus.Published,
+            title: row.title,
+            noun: 'dataset',
+            onEdit: () =>
+              router.push(
+                `/dashboard/${entityType}/${entitySlug}/dataset/${row.id}/edit`
+              ),
+            onUnpublish: () =>
+              unpublishDatasetMutation.mutate({ datasetId: row.id }),
+            onDelete: () => deleteDatasetMutation.mutate({ datasetId: row.id }),
+          })
+        }
+      />
 
-        {/* <Page /> */}
-      </div>
-
-      {/* Dataset Type Selection Modal */}
       <DatasetTypeModal
         open={isTypeModalOpen}
         onClose={() => setIsTypeModalOpen(false)}
         onSelect={(type: DatasetType) =>
-          CreateDatasetMutation.mutate(
+          createDatasetMutation.mutate(
             type === 'PROMPT' ? GqlDatasetType.Prompt : GqlDatasetType.Data
           )
         }
-        isLoading={CreateDatasetMutation.isLoading}
+        isLoading={createDatasetMutation.isLoading}
       />
     </>
   );

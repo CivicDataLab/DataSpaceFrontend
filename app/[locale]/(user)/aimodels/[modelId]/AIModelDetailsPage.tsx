@@ -1,90 +1,17 @@
 'use client';
 
-import { graphql } from '@/gql';
 import { useQuery } from '@tanstack/react-query';
 import { Spinner, Text } from 'opub-ui';
 
 import BreadCrumbs from '@/components/BreadCrumbs';
 import JsonLd from '@/components/JsonLd';
 import { GraphQL } from '@/lib/api';
+import { aiModelLookup, publicPageUrl } from '@/lib/public-link';
 import { generateJsonLd } from '@/lib/utils';
 import Metadata from './components/Metadata';
 import PrimaryData from './components/PrimaryData';
 import Versions from './components/Versions';
-
-const aiModelQuery = graphql(`
-  query getAIModel($modelId: Int!) {
-    getAiModel(modelId: $modelId) {
-      id
-      name
-      displayName
-      description
-      modelType
-      domain
-      metadata
-      status
-      isPublic
-      isActive
-      createdAt
-      updatedAt
-      tags {
-        id
-        value
-      }
-      sectors {
-        id
-        name
-      }
-      geographies {
-        id
-        name
-      }
-      organization {
-        id
-        name
-        logo {
-          url
-        }
-      }
-      user {
-        id
-        fullName
-        profilePicture {
-          url
-        }
-      }
-      versions {
-        id
-        version
-        versionNotes
-        lifecycleStage
-        isLatest
-        supportsStreaming
-        maxTokens
-        supportedLanguages
-        status
-        createdAt
-        updatedAt
-        providers {
-          id
-          provider
-          providerModelId
-          isPrimary
-          isActive
-          # API Configuration
-          apiEndpointUrl
-          apiHttpMethod
-          apiTimeoutSeconds
-          apiAuthType
-          # HuggingFace Configuration
-          hfUsePipeline
-          hfModelClass
-          framework
-        }
-      }
-    }
-  }
-`);
+import { aiModelQuery } from './queries';
 
 export default function AIModelDetailsPage({
   modelId,
@@ -93,13 +20,8 @@ export default function AIModelDetailsPage({
 }) {
   const { data, isLoading, error } = useQuery(
     [`aimodel_details_${modelId}`],
-    () => GraphQL(aiModelQuery, {}, { modelId: parseInt(modelId) }),
-    {
-      retry: false,
-      onError: (err) => {
-        console.error('Error fetching AI model:', err);
-      },
-    }
+    () => GraphQL(aiModelQuery, {}, aiModelLookup(modelId)),
+    { retry: false }
   );
 
   const modelData = data?.getAiModel;
@@ -108,7 +30,7 @@ export default function AIModelDetailsPage({
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
     name: modelData?.displayName || modelData?.name,
-    url: `${process.env.NEXT_PUBLIC_PLATFORM_URL}/aimodels/${modelId}`,
+    url: publicPageUrl('aimodels', modelData?.urlSlug || modelId),
     description: modelData?.description,
     applicationCategory: 'AI Model',
     publisher: {

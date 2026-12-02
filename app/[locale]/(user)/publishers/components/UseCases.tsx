@@ -9,14 +9,16 @@ import { useQuery } from '@tanstack/react-query';
 import { Card, Icon, Spinner, Text } from 'opub-ui';
 
 import { GraphQL } from '@/lib/api';
-import { cn, extractPublisherId, formatDate } from '@/lib/utils';
+import { publicHref } from '@/lib/public-link';
+import { cn, extractPublisherId, formatDate, mediaUrl } from '@/lib/utils';
 import { Icons } from '@/components/icons';
-import { stripMarkdown } from '../../search/components/UnifiedListingComponent';
+import { getUseCaseSummaryExcerpt } from '@/app/[locale]/dashboard/[entityType]/[entitySlug]/usecases/edit/content-document';
 
 const userPublishedUseCasesDoc = graphql(`
   query userPublishedUseCasesList($userId: ID!) {
     userPublishedUseCases(userId: $userId) {
       id
+      urlSlug
       title
       summary
       slug
@@ -44,7 +46,7 @@ const userPublishedUseCasesDoc = graphql(`
       }
       publishers {
         logo {
-          path
+          url
         }
         name
       }
@@ -62,6 +64,7 @@ const orgPublishedUseCasesDoc = graphql(`
   query orgPublishedUseCasesList($organizationId: ID!) {
     organizationPublishedUseCases(organizationId: $organizationId) {
       id
+      urlSlug
       title
       summary
       slug
@@ -89,7 +92,7 @@ const orgPublishedUseCasesDoc = graphql(`
       }
       publishers {
         logo {
-          path
+          url
         }
         name
       }
@@ -171,7 +174,7 @@ const UseCases = ({ type }: { type: 'organization' | 'Publisher' }) => {
               // ]}
               title={item.title ?? ''}
               key={index}
-              href={`/usecases/${item.id}`}
+              href={publicHref('usecases', item.urlSlug, item.id)}
               metadataContent={[
                 {
                   icon: Icons.calendarEvent,
@@ -201,15 +204,15 @@ const UseCases = ({ type }: { type: 'organization' | 'Publisher' }) => {
                 {
                   icon: item.isIndividualUsecase
                     ? item?.user?.profilePicture
-                      ? `${process.env.NEXT_PUBLIC_BACKEND_URL}/${item.user.profilePicture.url}`
+                      ? mediaUrl(item.user.profilePicture.url)
                       : '/profile.png'
                     : item?.organization?.logo
-                      ? `${process.env.NEXT_PUBLIC_BACKEND_URL}/${item.organization.logo.url}`
+                      ? mediaUrl(item.organization.logo.url)
                       : '/org.png',
                   label: 'Published by',
                 },
               ]}
-              description={stripMarkdown(item.summary || '')}
+              description={getUseCaseSummaryExcerpt(item.summary)}
               iconColor="warning"
               variation={'collapsed'}
             />

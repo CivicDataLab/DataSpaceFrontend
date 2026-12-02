@@ -1,16 +1,19 @@
 import { graphql } from '@/gql';
 import { ClientError } from 'graphql-request';
+import { notFound, permanentRedirect } from 'next/navigation';
+import { cache } from 'react';
 
-import { GraphQL } from '@/lib/api';
+import { GraphQL, nullIfMissing } from '@/lib/api';
+import { datasetLookup, isUuid, publicHref, publicPageUrl } from '@/lib/public-link';
 import { generatePageMetadata } from '@/lib/utils';
 import DatasetDetailsPage from './DatasetDetailsPage';
 
 const datasetMetaQuery = graphql(`
-  query getDatasetInfo($datasetId: UUID!) {
-    getDataset(datasetId: $datasetId) {
+  query getDatasetInfo($datasetId: UUID, $publicId: String) {
+    getDataset(datasetId: $datasetId, publicId: $publicId) {
       title
       description
-      id
+      urlSlug
       tags {
         id
         value
@@ -18,6 +21,11 @@ const datasetMetaQuery = graphql(`
     }
   }
 `);
+
+// Metadata and the page both need this; `cache` sends one request per render.
+const getDatasetMeta = cache((identifier: string) =>
+  GraphQL(datasetMetaQuery, {}, datasetLookup(identifier))
+);
 
 function isUnpublishedDatasetError(error: unknown): boolean {
   const message =
@@ -39,13 +47,9 @@ export async function generateMetadata({
 }) {
   const { datasetIdentifier } = await params;
   try {
-    const res = await GraphQL(
-      datasetMetaQuery,
-      {},
-      { datasetId: datasetIdentifier }
-    );
-
+    const res = await getDatasetMeta(datasetIdentifier);
     const dataset = res?.getDataset;
+    const segment = dataset?.urlSlug || datasetIdentifier;
     return generatePageMetadata({
       title: `${dataset?.title ?? ''} | Dataset | CivicDataSpace`,
       description: dataset?.description ?? undefined,
@@ -53,16 +57,16 @@ export async function generateMetadata({
       openGraph: {
         type: 'dataset',
         locale: 'en_US',
-        url: `${process.env.NEXT_PUBLIC_PLATFORM_URL}/datasets/${datasetIdentifier}`,
+        url: publicPageUrl('datasets', segment),
         title: dataset?.title ?? '',
         description: dataset?.description ?? '',
         siteName: 'CivicDataSpace',
         image: `${process.env.NEXT_PUBLIC_PLATFORM_URL}/og.png`,
       },
     });
-  } catch (e) {
-    if (!isUnpublishedDatasetError(e)) {
-      console.error('Metadata fetch error', e);
+  } catch (error) {
+    if (!isUnpublishedDatasetError(error)) {
+      console.error('Metadata fetch error', error);
     }
     return generatePageMetadata({ title: 'Dataset Details' });
   }
@@ -74,6 +78,17 @@ export default async function Page({
   params: Promise<{ datasetIdentifier: string }>;
 }) {
   const { datasetIdentifier } = await params;
+
+  // Unknown datasets, and unpublished ones the visitor may not see, are 404.
+  const res = await getDatasetMeta(datasetIdentifier).catch(nullIfMissing);
+  const dataset = res?.getDataset;
+  if (!dataset) notFound();
+
+  // Old links used the record's UUID; send them to the readable address.
+  const urlSlug = dataset.urlSlug;
+  if (isUuid(datasetIdentifier) && urlSlug && urlSlug !== datasetIdentifier) {
+    permanentRedirect(publicHref('datasets', urlSlug, urlSlug));
+  }
 
   return <DatasetDetailsPage datasetId={datasetIdentifier} />;
 }

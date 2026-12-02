@@ -1,7 +1,10 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
+import { InlineMessage } from 'opub-ui';
+
+import { sanitizeRichText } from '@/lib/sanitizeRichText';
 
 import 'react-quill-new/dist/quill.snow.css';
 
@@ -12,6 +15,7 @@ interface RichTextEditorProps {
   placeholder?: string;
   label?: string;
   helpText?: string;
+  error?: string;
   readOnly?: boolean;
   showPreview?: boolean;
 }
@@ -23,9 +27,46 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
   placeholder = 'Enter description...',
   label,
   helpText,
+  error,
   readOnly = false,
 }) => {
   const [isPreview, setIsPreview] = useState(false);
+  const fieldId = useId();
+  const editorRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const root = editorRef.current;
+    if (!root) return;
+
+    // Quill creates `.ql-editor` after this effect, and a slow chunk load
+    // can do it long after `error` is set. Re-apply whenever that node appears.
+    const apply = () => {
+      const editor = root.querySelector<HTMLElement>('.ql-editor');
+      if (!editor) return;
+      const describedBy = `${fieldId}-error`;
+      if (editor.id !== fieldId) editor.id = fieldId;
+      if (error) {
+        if (editor.getAttribute('aria-invalid') !== 'true') {
+          editor.setAttribute('aria-invalid', 'true');
+        }
+        if (editor.getAttribute('aria-describedby') !== describedBy) {
+          editor.setAttribute('aria-describedby', describedBy);
+        }
+        return;
+      }
+      if (editor.hasAttribute('aria-invalid')) {
+        editor.removeAttribute('aria-invalid');
+      }
+      if (editor.getAttribute('aria-describedby') === describedBy) {
+        editor.removeAttribute('aria-describedby');
+      }
+    };
+
+    apply();
+    const observer = new MutationObserver(apply);
+    observer.observe(root, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [error, fieldId, isPreview]);
   // Dynamically import ReactQuill to avoid SSR issues
   const ReactQuill = useMemo(
     () =>
@@ -89,7 +130,6 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
     'underline',
     'strike',
     'list',
-    'bullet',
     'indent',
     'link',
     'image',
@@ -99,7 +139,10 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
   return (
     <div className="w-full">
       {label && (
-        <label className="text-sm text-gray-700 mb-2 block font-medium">
+        <label
+          htmlFor={fieldId}
+          className="text-sm text-gray-700 mb-2 block font-medium"
+        >
           {label}
         </label>
       )}
@@ -133,20 +176,24 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
             <div
               className="ql-editor preview-content"
               dangerouslySetInnerHTML={{
-                __html:
-                  value || '<p class="text-gray-400">No content to preview</p>',
+                __html: value
+                  ? sanitizeRichText(value)
+                  : '<p class="text-gray-400">No content to preview</p>',
               }}
             />
           </div>
         </div>
       ) : (
         <div
-          className={`rich-text-editor bhashini-skip-translation ${readOnly ? 'read-only' : ''}`}
+          ref={editorRef}
+          className={`rich-text-editor bhashini-skip-translation ${readOnly ? 'read-only' : ''} ${error ? 'has-error' : ''}`}
         >
           <ReactQuill
             theme="snow"
             value={value || ''}
-            onChange={(content) => {
+            onChange={(content, _delta, source) => {
+              // Quill also emits this while applying the saved HTML. That is not an edit.
+              if (source !== 'user') return;
               const stripped = content.replace(/<(.|\n)*?>/g, '').trim();
               onChange(stripped === '' ? '' : content);
             }}
@@ -164,6 +211,7 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
         </div>
       )}
 
+      {error ? <InlineMessage message={error} fieldID={fieldId} /> : null}
       {helpText && <p className="text-sm text-gray-500 mt-1">{helpText}</p>}
       <style jsx global>{`
         .rich-text-editor .quill {
@@ -176,6 +224,11 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
           font-size: 14px;
           border-bottom-left-radius: 4px;
           border-bottom-right-radius: 4px;
+        }
+
+        .rich-text-editor.has-error .ql-toolbar,
+        .rich-text-editor.has-error .ql-container {
+          border-color: var(--border-critical-default);
         }
 
         .rich-text-editor .ql-toolbar {

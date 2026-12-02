@@ -53,7 +53,7 @@ export default function OrgDashboardLayout({ children }: DashboardLayoutProps) {
     {
       title: 'Datasets',
       href: `/dashboard/${params.entityType}/${params.entitySlug}/dataset`,
-      icon: 'datasetEdit',
+      icon: 'dataset',
     },
 
     ...(params.entityType === 'organization'
@@ -66,29 +66,39 @@ export default function OrgDashboardLayout({ children }: DashboardLayoutProps) {
         ] satisfies SidebarNavItem[])
       : []),
     {
-      title: 'UseCases',
+      title: 'Use Cases',
       href: `/dashboard/${params.entityType}/${params.entitySlug}/usecases`,
-      icon: 'light',
+      icon: 'folderStats',
     },
     {
       title: 'AI Models',
       href: `/dashboard/${params.entityType}/${params.entitySlug}/aimodels`,
-      icon: 'light',
+      icon: 'iconCpu',
+    },
+    {
+      title: 'Publications',
+      href: `/dashboard/${params.entityType}/${params.entitySlug}/publications`,
+      icon: 'publication',
     },
     {
       title: 'Collaboratives',
       href: `/dashboard/${params.entityType}/${params.entitySlug}/collaboratives`,
-      icon: 'userGroup',
+      icon: 'userList',
     },
     {
-      title: 'Add & Manage Charts',
+      title: 'Charts',
       href: `/dashboard/${params.entityType}/${params.entitySlug}/charts`,
-      icon: 'chartBar',
+      icon: 'IconChartDots2',
+    },
+    {
+      title: 'Events',
+      href: `/dashboard/${params.entityType}/${params.entitySlug}/events`,
+      icon: 'calendarEvent',
     },
     {
       title: 'Profile',
       href: `/dashboard/${params.entityType}/${params.entitySlug}/profile`,
-      icon: 'setting',
+      icon: 'user',
     },
   ];
 
@@ -130,7 +140,7 @@ export default function OrgDashboardLayout({ children }: DashboardLayoutProps) {
       <div
         className={cn(
           'relative flex flex-col md:flex-row',
-          ' bg-surfaceDefault p-4 md:flex'
+          'bg-[var(--page-background)] p-4 md:flex'
         )}
       >
         <DashboardNav
