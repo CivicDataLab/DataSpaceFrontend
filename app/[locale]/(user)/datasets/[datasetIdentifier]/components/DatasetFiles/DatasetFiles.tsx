@@ -2,7 +2,7 @@
 
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { graphql } from '@/gql';
-import { PdfPreview } from '@/components/file-preview';
+import { PdfPreview, ResourcePdfPreview } from '@/components/file-preview';
 import {
   IconChevronDown,
   IconChevronRight,
@@ -17,6 +17,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Button, Sheet, Spinner, Tooltip } from 'opub-ui';
 
 import { GraphQL } from '@/lib/api';
+import { downloadResource } from '@/lib/resource-download';
 import {
   buildFileTree,
   firstFileId,
@@ -285,11 +286,16 @@ const FilePreview = memo(function FilePreview({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <FileDetailsSheet file={file} />
-          {file.downloadHref ? (
+          {file.downloadHref || file.downloadResourceId ? (
             <Button
               kind="primary"
-              url={file.downloadHref}
+              url={file.downloadHref ?? undefined}
               external={file.externalDownload}
+              onClick={() => {
+                if (file.downloadResourceId) {
+                  void downloadResource(file.downloadResourceId);
+                }
+              }}
               className="!inline-flex !h-9 !items-center !justify-center !gap-2 !rounded-[10px] !border-[0px] !bg-primaryBlue !px-3 !py-0 !text-center !font-primary !text-[14px] !font-medium !leading-2 !text-white hover:!bg-[#254c75]"
             >
               <span className="inline-flex items-center gap-2 font-primary text-100 font-medium leading-2">
@@ -301,7 +307,11 @@ const FilePreview = memo(function FilePreview({
         </div>
       </div>
 
-      {file.pdfUrl ? (
+      {file.pdfResourceId ? (
+        <div className="mt-6">
+          <ResourcePdfPreview resourceId={file.pdfResourceId} />
+        </div>
+      ) : file.pdfUrl ? (
         <div className="mt-6">
           <PdfPreview url={file.pdfUrl} />
         </div>

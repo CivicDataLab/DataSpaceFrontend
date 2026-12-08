@@ -32,8 +32,8 @@ import { GraphQL } from '@/lib/api';
 import { useDatasetEditStatus } from '../../context';
 import {
   PDF_PREVIEW_HEIGHT,
-  PdfPreview,
   PdfPreviewSkeleton,
+  ResourcePdfPreview,
   TABLE_PREVIEW_HEIGHT,
   TablePreviewSkeleton,
 } from '@/components/file-preview';
@@ -565,9 +565,6 @@ export function ResourceViewSheet({
   const columnsMeta = undeterminedLabel(columnCount);
   const rowsMeta = undeterminedLabel(rowCount);
   const isPdf = format === 'PDF';
-  const pdfUrl = resourceId
-    ? `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/download/resource/${resourceId}`
-    : '';
 
   const sheetTitle = isPromptDataset
     ? 'Prompt File Details'
@@ -1003,10 +1000,10 @@ export function ResourceViewSheet({
             ) : (
               <TablePreviewSkeleton />
             )
-          ) : previewStatus === 'ready' && isPdf ? (
+          ) : previewStatus === 'ready' && isPdf && resourceId ? (
             <div className="flex flex-col gap-2">
-              <PdfPreview
-                url={pdfUrl}
+              <ResourcePdfPreview
+                resourceId={resourceId}
                 height={PDF_PREVIEW_HEIGHT}
                 onError={() => setPreviewStatus('unavailable')}
               />

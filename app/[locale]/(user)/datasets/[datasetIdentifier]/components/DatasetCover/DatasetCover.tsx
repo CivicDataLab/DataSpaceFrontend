@@ -21,6 +21,7 @@ import {
 import { Button, Popover, Tooltip } from 'opub-ui';
 
 import { publisherImageFallback } from '@/lib/public-entity';
+import { downloadResource } from '@/lib/resource-download';
 import { BackButton } from '@/components/BackButton';
 import MediaImage from '@/components/MediaImage';
 import { downloadCardImage } from '@/components/share-panel/download-card';
@@ -59,9 +60,14 @@ export function DatasetCover({
                 kind="primary"
                 url={cover.download.href ?? undefined}
                 external={cover.download.external}
-                disabled={!cover.download.href}
+                onClick={() => {
+                  if (cover.download.resourceId) {
+                    void downloadResource(cover.download.resourceId);
+                  }
+                }}
+                disabled={!cover.download.href && !cover.download.resourceId}
                 accessibilityLabel={
-                  cover.download.href
+                  cover.download.href || cover.download.resourceId
                     ? 'Download dataset'
                     : 'No files to download'
                 }
