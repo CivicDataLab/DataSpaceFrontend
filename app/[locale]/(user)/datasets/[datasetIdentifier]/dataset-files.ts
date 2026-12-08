@@ -4,8 +4,6 @@
  * Folders are only the folders in the stored path. A flat upload stays a flat list.
  */
 
-import { backendFileUrl } from '@/lib/public-entity';
-
 export type DatasetFileSource = {
   id: string;
   name: string;
@@ -45,13 +43,17 @@ export type PreparedDatasetFile = {
   columnCount: number | null;
   factLine: string;
   description: string | null;
+  /** Direct link for files hosted elsewhere (API, external). */
   downloadHref: string | null;
   externalDownload: boolean;
+  /** Set for files we host: download them through `downloadResource`. */
+  downloadResourceId: string | null;
   preview: {
     columns: string[];
     rows: string[][];
   } | null;
   pdfUrl: string | null;
+  pdfResourceId: string | null;
   schema: Array<{ name: string; format: string; description: string | null }>;
 };
 
@@ -130,8 +132,10 @@ export function prepareDatasetFile(
     description: file.description?.trim() || null,
     downloadHref: download.href,
     externalDownload: download.external,
+    downloadResourceId: download.resourceId,
     preview,
     pdfUrl: format === 'PDF' ? download.href : null,
+    pdfResourceId: format === 'PDF' ? download.resourceId : null,
     schema,
   };
 }
@@ -268,16 +272,15 @@ function factLine(parts: {
 function downloadTarget(file: DatasetFileSource): {
   href: string | null;
   external: boolean;
+  resourceId: string | null;
 } {
   if (file.type === 'API' || file.type === 'EXTERNAL') {
     const href = file.url?.trim();
-    if (href) return { href, external: true };
+    if (href) return { href, external: true, resourceId: null };
   }
 
-  const href = file.id
-    ? backendFileUrl(`api/download/resource/${file.id}`)
-    : null;
-  return { href, external: href !== null };
+  // Our download endpoint needs a signed-in user, so no plain link here.
+  return { href: null, external: false, resourceId: file.id || null };
 }
 
 function formatBytes(bytes?: number | null): string | null {
