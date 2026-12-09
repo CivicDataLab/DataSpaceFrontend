@@ -92,8 +92,6 @@ export type DatasetCoverSourceLink = {
 export type DatasetCoverDownload = {
   href: string | null;
   external: boolean;
-  /** Set when the button downloads one file: use `downloadResource`. */
-  resourceId: string | null;
 };
 
 export type DatasetCover = {
@@ -228,15 +226,16 @@ function recordTotal(
 function downloadTarget(
   resources: Array<{ id: string }>
 ): DatasetCoverDownload {
-  // Our download endpoint needs a signed-in user, so one file is downloaded
-  // by id rather than through a plain link.
-  if (resources.length === 1 && resources[0].id) {
-    return { href: null, external: false, resourceId: resources[0].id };
+  if (resources.length === 1) {
+    const href = resourceDownloadUrl(resources[0].id);
+    if (href) return { href, external: true };
   }
-  if (resources.length > 0) {
-    return { href: FILES_ANCHOR, external: false, resourceId: null };
-  }
-  return { href: null, external: false, resourceId: null };
+  if (resources.length > 0) return { href: FILES_ANCHOR, external: false };
+  return { href: null, external: false };
+}
+
+function resourceDownloadUrl(resourceId: string): string | null {
+  return backendFileUrl(`api/download/resource/${resourceId}`);
 }
 
 function fileTypeLabel(formats: Array<string | null>): string | null {
