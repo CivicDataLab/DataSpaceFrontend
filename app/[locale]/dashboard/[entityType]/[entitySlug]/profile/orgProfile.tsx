@@ -54,7 +54,7 @@ const organizationUpdateMutation = graphql(`
   }
 `);
 
-type FormErrors = Partial<Record<'name' | 'description' | 'logo', string>>;
+type FormErrors = Partial<Record<'name' | 'description', string>>;
 
 const OrgProfile = () => {
   const params = useParams<{ entitySlug: string; entityType: string }>();
@@ -191,6 +191,8 @@ const OrgProfile = () => {
     }
   );
 
+  const logoRemoved = Boolean(saved?.logo) && !formData.logo;
+
   const hasUnsavedChanges = saved
     ? formData.name.trim() !== saved.name ||
       formData.description.trim() !== (saved.description ?? '') ||
@@ -203,7 +205,8 @@ const OrgProfile = () => {
         (typeof saved.organizationTypes === 'string'
           ? saved.organizationTypes
           : ApiOrganizationOrganizationTypesEnum.StateGovernment) ||
-      formData.logo instanceof File
+      formData.logo instanceof File ||
+      logoRemoved
     : false;
 
   const resetForm = () => {
@@ -237,7 +240,6 @@ const OrgProfile = () => {
     if (!formData.description.trim()) {
       nextErrors.description = 'Enter a description.';
     }
-    if (!formData.logo) nextErrors.logo = 'Add an organization logo.';
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
       return;
@@ -258,6 +260,8 @@ const OrgProfile = () => {
 
     if (formData.logo instanceof File) {
       inputData.logo = formData.logo;
+    } else if (logoRemoved) {
+      inputData.logo = null;
     }
 
     mutate({ input: inputData });
@@ -369,30 +373,21 @@ const OrgProfile = () => {
                 clearError('description');
               }}
             />
-            <div>
-              <ProfilePictureField
-                id="organization-logo"
-                label="Organization logo"
-                value={formData.logo}
-                onChange={(file) => {
-                  if (file !== null) {
-                    setFormData({ ...formData, logo: file });
-                    clearError('logo');
-                    return;
-                  }
-                  if (formData.logo instanceof File) {
-                    setFormData({ ...formData, logo: saved?.logo ?? null });
-                    return;
-                  }
-                  toast('Removing a saved logo isn’t available yet.');
-                }}
-              />
-              {errors.logo ? (
-                <p className="mt-1 text-sm text-[var(--text-critical)]">
-                  {errors.logo}
-                </p>
-              ) : null}
-            </div>
+            <ProfilePictureField
+              id="organization-logo"
+              label="Organization logo"
+              value={formData.logo}
+              onChange={(file) => {
+                // Removing a freshly picked file goes back to the saved logo;
+                // removing the saved logo takes effect on save.
+                const logo =
+                  file ??
+                  (formData.logo instanceof File
+                    ? (saved?.logo ?? null)
+                    : null);
+                setFormData({ ...formData, logo });
+              }}
+            />
           </div>
         </SectionCard>
 
