@@ -85,6 +85,8 @@ function getEntityLoc(
       return `${baseUrl}/usecases/${encodeURIComponent(item.urlSlug || String(item.id))}`;
     case 'publications':
       return `${baseUrl}/publications/${encodeURIComponent(item.urlSlug || String(item.id))}`;
+    case 'events':
+      return `${baseUrl}/events/${encodeURIComponent(item.url_slug || String(item.id))}`;
     case 'sectors':
       return `${baseUrl}/sectors/${encodeURIComponent(item.slug || item.id)}`;
     default:

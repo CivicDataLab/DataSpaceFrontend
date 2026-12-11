@@ -1,3 +1,4 @@
+import { Text } from 'opub-ui';
 
 import JsonLd from '@/components/JsonLd';
 import { generateJsonLd, generatePageMetadata } from '@/lib/utils';
@@ -55,6 +56,9 @@ const UnifiedSearchPage = () => {
   return (
     <>
       <JsonLd json={jsonLd} />
+      <Text as="h1" visuallyHidden>
+        Search all resources
+      </Text>
       <UnifiedListingComponent
         breadcrumbData={breadcrumbData}
         redirectionURL="/search"
