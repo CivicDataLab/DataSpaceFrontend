@@ -219,6 +219,9 @@ const UserProfile = () => {
     }
   );
 
+  const pictureRemoved =
+    Boolean(saved?.profilePicture) && !formData.profilePicture;
+
   const hasUnsavedChanges = saved
     ? formData.firstName.trim() !== (saved.firstName ?? '') ||
       formData.lastName.trim() !== (saved.lastName ?? '') ||
@@ -227,7 +230,8 @@ const UserProfile = () => {
       formData.githubProfile.trim() !== (saved.githubProfile ?? '') ||
       formData.linkedinProfile.trim() !== (saved.linkedinProfile ?? '') ||
       formData.twitterProfile.trim() !== (saved.twitterProfile ?? '') ||
-      formData.profilePicture instanceof File
+      formData.profilePicture instanceof File ||
+      pictureRemoved
     : false;
 
   const resetForm = () => {
@@ -295,6 +299,10 @@ const UserProfile = () => {
       twitterProfile,
       location: formData.location.trim(),
     };
+
+    if (pictureRemoved) {
+      inputData.profilePicture = null;
+    }
 
     mutate({
       input: inputData,
@@ -420,18 +428,14 @@ const UserProfile = () => {
               label="Profile picture"
               value={formData.profilePicture}
               onChange={(file) => {
-                if (file !== null) {
-                  setFormData({ ...formData, profilePicture: file });
-                  return;
-                }
-                if (formData.profilePicture instanceof File) {
-                  setFormData({
-                    ...formData,
-                    profilePicture: saved?.profilePicture ?? null,
-                  });
-                  return;
-                }
-                toast('Removing a saved profile picture isn’t available yet.');
+                // Removing a freshly picked file goes back to the saved
+                // picture; removing the saved picture takes effect on save.
+                const profilePicture =
+                  file ??
+                  (formData.profilePicture instanceof File
+                    ? (saved?.profilePicture ?? null)
+                    : null);
+                setFormData({ ...formData, profilePicture });
               }}
             />
           </div>
