@@ -35,6 +35,7 @@ interface Aggregations {
 }
 
 interface DatasetPublisher {
+  name?: string;
   profile_picture?: string;
   logo?: string;
 }
@@ -186,6 +187,10 @@ const Datasets = () => {
                               ? mediaUrl(item.organization.logo)
                               : '/org.png',
                           label: 'Published by',
+                          tooltip:
+                            (item.is_individual_dataset
+                              ? item.user?.name
+                              : item.organization?.name) || 'Published by',
                         },
                       ]}
                       variation={'collapsed'}

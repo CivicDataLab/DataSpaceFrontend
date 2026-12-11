@@ -1,6 +1,6 @@
 'use client';
 
-import { ReactNode, useEffect } from 'react';
+import { ReactNode } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import {
   IconClipboardCheck,
@@ -8,10 +8,11 @@ import {
   IconFileDescription,
 } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Stepper, toast, useStepperStep } from 'opub-ui';
+import { Stepper, toast } from 'opub-ui';
 import type { StepperItem } from 'opub-ui';
 
 import { GraphQL } from '@/lib/api';
+import { wizardStepContent } from '../../provider-flow/step-content';
 import { usePublicationDraft } from '../context';
 import styles from '../edit.module.scss';
 import { errorText, isDetailsComplete } from '../model';
@@ -35,16 +36,6 @@ const PATH_BY_STEP: Record<number, string> = {
 
 const layoutList = ['files', 'details', 'publish'];
 
-function StepErrorSync() {
-  const { showErrors } = useStepperStep();
-  const { setShowErrors } = usePublicationDraft();
-
-  useEffect(() => {
-    setShowErrors(showErrors);
-  }, [showErrors, setShowErrors]);
-
-  return null;
-}
 
 export function PublicationWizard({
   mode,
@@ -69,6 +60,7 @@ export function PublicationWizard({
     status,
     setStatus,
     runBeforeNavigateHandler,
+    setShowErrors,
   } = usePublicationDraft();
 
   const publicationId = mode === 'edit' ? params.id : undefined;
@@ -176,13 +168,7 @@ export function PublicationWizard({
       description: 'Name, describe & classify',
       icon: IconFileDescription,
       isCompleted: detailsComplete || (!completionReady && currentStep > 2),
-      content:
-        currentStep === 2 ? (
-          <>
-            <StepErrorSync />
-            {children}
-          </>
-        ) : null,
+      content: wizardStepContent(currentStep === 2, children, setShowErrors),
     },
     {
       step: 3,

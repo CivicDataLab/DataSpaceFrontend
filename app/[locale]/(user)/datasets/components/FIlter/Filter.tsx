@@ -42,7 +42,11 @@ const Filter: React.FC<FilterProps> = ({
       <div className="mb-5 flex justify-between">
         <div className="flex w-full justify-between">
           <div>
-            <Text variant="headingMd" className=" uppercase text-primaryText">
+            <Text
+              as="h2"
+              variant="headingMd"
+              className=" uppercase text-primaryText"
+            >
               Filters
             </Text>
           </div>

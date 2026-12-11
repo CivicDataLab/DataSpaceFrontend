@@ -174,6 +174,7 @@ export const STATIC_SITEMAP_PATHS = [
   '/events',
   '/collaboratives',
   '/publishers',
+  '/publications',
   '/sectors',
   '/about-us',
 ] as const;

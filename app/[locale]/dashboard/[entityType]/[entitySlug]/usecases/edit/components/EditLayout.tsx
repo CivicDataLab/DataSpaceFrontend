@@ -1,6 +1,6 @@
 'use client';
 
-import { ReactNode, useEffect, useRef } from 'react';
+import { ReactNode, useEffect } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import { graphql } from '@/gql';
 import { UseCaseInputPartial } from '@/gql/generated/graphql';
@@ -10,10 +10,11 @@ import {
   IconShare,
 } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Stepper, toast, useStepperStep } from 'opub-ui';
+import { Stepper, toast } from 'opub-ui';
 import type { StepperItem } from 'opub-ui';
 
 import { GraphQL } from '@/lib/api';
+import { wizardStepContent } from '../../../provider-flow/step-content';
 import { useUseCaseEditStatus } from '../context';
 import styles from '../edit.module.scss';
 import {
@@ -52,34 +53,7 @@ const UpdateUseCaseTitleMutation = graphql(`
   }
 `);
 
-function StepErrorSync() {
-  const { showErrors } = useStepperStep();
-  const { stepShowErrors, setStepShowErrors } = useUseCaseEditStatus();
-  const markerRef = useRef<HTMLSpanElement>(null);
 
-  useEffect(() => {
-    setStepShowErrors(showErrors);
-  }, [showErrors, setStepShowErrors]);
-
-  useEffect(() => {
-    if (!stepShowErrors) return;
-    markerRef.current?.parentElement
-      ?.querySelector<HTMLElement>('[id$="-error"]')
-      ?.scrollIntoView({ block: 'center' });
-  }, [stepShowErrors]);
-
-  return <span ref={markerRef} hidden />;
-}
-
-function stepContent(isActive: boolean, children: ReactNode) {
-  if (!isActive) return null;
-  return (
-    <>
-      <StepErrorSync />
-      {children}
-    </>
-  );
-}
 
 export function EditLayout({ children, params }: LayoutProps) {
   const pathName = usePathname();
@@ -116,6 +90,7 @@ export function EditLayout({ children, params }: LayoutProps) {
     status,
     setStatus,
     runBeforeNavigateHandler,
+    setStepShowErrors,
     builderCompleted,
     setBuilderCompleted,
     connectCompleted,
@@ -189,7 +164,11 @@ export function EditLayout({ children, params }: LayoutProps) {
       icon: IconLayout2,
       isCompleted:
         builderCompleted || (!completionReady && currentStep > 1),
-      content: stepContent(currentStep === 1, children),
+      content: wizardStepContent(
+        currentStep === 1,
+        children,
+        setStepShowErrors
+      ),
     },
     {
       step: 2,
@@ -198,7 +177,11 @@ export function EditLayout({ children, params }: LayoutProps) {
       icon: IconShare,
       isCompleted:
         connectCompleted || (!completionReady && currentStep > 2),
-      content: stepContent(currentStep === 2, children),
+      content: wizardStepContent(
+        currentStep === 2,
+        children,
+        setStepShowErrors
+      ),
     },
     {
       step: 3,
@@ -206,7 +189,11 @@ export function EditLayout({ children, params }: LayoutProps) {
       description: 'Check readiness',
       icon: IconClipboardCheck,
       isCompleted: builderCompleted && connectCompleted,
-      content: stepContent(currentStep === 3, children),
+      content: wizardStepContent(
+        currentStep === 3,
+        children,
+        setStepShowErrors
+      ),
     },
   ];
 

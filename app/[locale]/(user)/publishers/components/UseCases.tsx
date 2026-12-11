@@ -210,6 +210,10 @@ const UseCases = ({ type }: { type: 'organization' | 'Publisher' }) => {
                       ? mediaUrl(item.organization.logo.url)
                       : '/org.png',
                   label: 'Published by',
+                  tooltip:
+                    (item.isIndividualUsecase
+                      ? item.user?.fullName
+                      : item.organization?.name) || 'Published by',
                 },
               ]}
               description={getUseCaseSummaryExcerpt(item.summary)}
