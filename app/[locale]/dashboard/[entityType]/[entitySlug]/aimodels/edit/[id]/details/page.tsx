@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { graphql } from '@/gql';
 import {
   AiModelType,
+  AssetUsage,
   PromptDomain,
   UpdateAiModelInput,
 } from '@/gql/generated/graphql';
@@ -21,6 +22,7 @@ import {
 import { GraphQL } from '@/lib/api';
 import { enumValues } from '@/lib/enumValues';
 import RichTextEditor from '@/components/RichTextEditor/RichTextEditor';
+import { uploadImage } from '../../../../upload-image';
 import { plainText } from '../../aimodel-summary';
 import { useEditStatus } from '../../context';
 
@@ -189,6 +191,7 @@ const FetchAIModelDetails = graphql(`
   query AIModelDetails($filters: AIModelFilter) {
     aiModels(filters: $filters) {
       id
+      urlSlug
       name
       displayName
       description
@@ -632,6 +635,13 @@ export default function AIModelDetailsPage() {
               error={descriptionError}
               placeholder="Describe what this model does, the problem it addresses, and what users should know about it."
               onChange={(value) => handleInputChange('description', value)}
+              onUploadImage={(file) =>
+                uploadImage(file, {
+                  usedIn: AssetUsage.AiModels,
+                  urlSlug: model?.urlSlug,
+                  ownerArgs: { [params.entityType]: params.entitySlug },
+                })
+              }
               onBlur={() => handleSave()}
             />
           </div>

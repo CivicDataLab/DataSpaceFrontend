@@ -30,6 +30,7 @@ export const FetchCollaborative = graphql(`
   query CollaborativeData($filters: CollaborativeFilter) {
     collaboratives(filters: $filters) {
       id
+      urlSlug
       title
       summary
       platformUrl
