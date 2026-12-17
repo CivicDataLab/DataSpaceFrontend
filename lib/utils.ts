@@ -304,6 +304,11 @@ export const ENTITY_CONFIG: ENTITY_CONFIG_TYPE = {
     queryResKey: 'publications',
     path: 'publications',
   },
+  events: {
+    source: 'search',
+    endpoint: '/search/event/',
+    path: 'events',
+  },
 };
 export const extractPublisherId = (publisherSlug: string): string => {
   // If the param contains an underscore, split and take the last part

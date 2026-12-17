@@ -181,6 +181,10 @@ const UseCasesListingPage = () => {
                                 ? mediaUrl(item.organization.logo.url)
                                 : '/org.png',
                             label: 'Published by',
+                            tooltip:
+                              (item.isIndividualUsecase
+                                ? item.user?.fullName
+                                : item.organization?.name) || 'Published by',
                           },
                         ]}
                         imageUrl={mediaUrl(item.logo?.url)}

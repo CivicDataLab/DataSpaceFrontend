@@ -261,7 +261,11 @@ function EventFilters({
   return (
     <div className="rounded-4 bg-surfaceDefault px-4 py-6 shadow-card">
       <div className="mb-5 flex items-center justify-between">
-        <Text variant="headingMd" className="uppercase text-primaryText">
+        <Text
+          as="h2"
+          variant="headingMd"
+          className="uppercase text-primaryText"
+        >
           Filters
         </Text>
         <div className="flex items-center gap-2">

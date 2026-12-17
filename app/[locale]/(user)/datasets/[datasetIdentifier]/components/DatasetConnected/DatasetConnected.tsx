@@ -437,6 +437,9 @@ function UseCaseCard({ item }: { item: ConnectedUseCase }) {
             ? backendFileUrl(item.user?.profilePicture?.url) || '/profile.png'
             : backendFileUrl(item.organization?.logo?.url) || '/org.png',
           label: 'Published by',
+          tooltip:
+            (individual ? item.user?.fullName : item.organization?.name) ||
+            'Published by',
         },
       ]}
     />
@@ -493,6 +496,9 @@ function CollaborativeCard({ item }: { item: ConnectedCollaborative }) {
             ? backendFileUrl(item.user?.profilePicture?.url) || '/profile.png'
             : backendFileUrl(item.organization?.logo?.url) || '/org.png',
           label: 'Published by',
+          tooltip:
+            (individual ? item.user?.fullName : item.organization?.name) ||
+            'Published by',
         },
       ]}
     />

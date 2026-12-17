@@ -380,6 +380,11 @@ const CollaborativesListingClient = () => {
                                 ? mediaUrl(collaborative.organization.logo.url)
                                 : '/org.png',
                             label: 'Published by',
+                            tooltip:
+                              (collaborative.isIndividualCollaborative
+                                ? collaborative.user?.fullName
+                                : collaborative.organization?.name) ||
+                              'Published by',
                           },
                         ]}
                         description={stripMarkdown(collaborative.summary || '')}

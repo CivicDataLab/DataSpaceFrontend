@@ -211,6 +211,10 @@ const Datasets = ({ type }: { type: 'organization' | 'Publisher' }) => {
                       ? mediaUrl(item.organization.logo.url)
                       : '/org.png',
                   label: 'Published by',
+                  tooltip:
+                    (item.isIndividualDataset
+                      ? item.user?.fullName
+                      : item.organization?.name) || 'Published by',
                 },
               ]}
               variation={'collapsed'}

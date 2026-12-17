@@ -127,7 +127,7 @@ const initialState: QueryParams = {
   filters: {},
   query: '',
   sort: 'recent',
-  order: '',
+  order: 'desc',
 };
 
 // Query Reducer
@@ -182,7 +182,7 @@ const useUrlParams = (
     const filters: FilterOptions = {};
 
     urlParams.forEach((value, key) => {
-      if (!['size', 'page', 'query'].includes(key)) {
+      if (!['size', 'page', 'query', 'sort', 'order'].includes(key)) {
         filters[key] = value.split(',');
       }
     });
@@ -201,6 +201,8 @@ const useUrlParams = (
       currentPage: pageParam ? Number(pageParam) : 1,
       filters,
       query: urlParams.get('query') || '',
+      sort: urlParams.get('sort') || initialState.sort,
+      order: urlParams.get('order') || initialState.order,
     };
 
     setQueryParams({ type: 'INITIALIZE', payload: initialParams });
@@ -500,11 +502,7 @@ const ListingComponent: React.FC<ListingProps> = ({
                     <Button
                       onClick={() =>
                         handleOrderChange(
-                          queryParams.order === ''
-                            ? 'desc'
-                            : queryParams.order === 'desc'
-                              ? 'asc'
-                              : 'desc'
+                          queryParams.order === 'desc' ? 'asc' : 'desc'
                         )
                       }
                       kind="tertiary"
@@ -512,10 +510,11 @@ const ListingComponent: React.FC<ListingProps> = ({
                       aria-label={`Sort ${queryParams.order === 'asc' ? 'descending' : 'ascending'}`}
                     >
                       <Icon
-                        source={Icons.sort}
-                        className={cn(
-                          queryParams.order === 'desc' && 'scale-x-[-1]'
-                        )}
+                        source={
+                          queryParams.order === 'desc'
+                            ? Icons.sortDescending
+                            : Icons.sortAscending
+                        }
                       />
                     </Button>
                   </div>
@@ -681,12 +680,21 @@ const ListingComponent: React.FC<ListingProps> = ({
                       });
                     }
 
+                    const sector = item.sectors?.[0];
+                    const publisherName = isIndividual
+                      ? item.user?.name
+                      : item.organization?.name;
+
                     const LeftFooterChips: FooterChip[] = [
-                      {
-                        icon: `/Sectors/${item.sectors?.[0]}.svg`,
-                        label: 'Sectors',
-                        tooltip: `${item.sectors?.[0]}`,
-                      },
+                      ...(sector
+                        ? [
+                            {
+                              icon: `/Sectors/${sector}.svg`,
+                              label: 'Sectors',
+                              tooltip: sector,
+                            },
+                          ]
+                        : []),
                       ...(item.has_charts && view !== 'expanded'
                         ? [
                             {
@@ -702,7 +710,7 @@ const ListingComponent: React.FC<ListingProps> = ({
                       {
                         icon: image,
                         label: 'Published by',
-                        tooltip: `${isIndividual ? item.user?.name : item.organization?.name}`,
+                        tooltip: publisherName || undefined,
                       },
                     ];
 

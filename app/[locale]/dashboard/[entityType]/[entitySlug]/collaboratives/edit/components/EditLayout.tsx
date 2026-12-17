@@ -10,10 +10,11 @@ import {
   IconUsers,
 } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Stepper, toast, useStepperStep } from 'opub-ui';
+import { Stepper, toast } from 'opub-ui';
 import type { StepperItem } from 'opub-ui';
 
 import { GraphQL } from '@/lib/api';
+import { wizardStepContent } from '../../../provider-flow/step-content';
 import {
   isCollaborativeAboutComplete,
   isCollaborativeContentComplete,
@@ -48,26 +49,7 @@ const PATH_BY_STEP: Record<number, string> = {
 
 const layoutList = ['about', 'people', 'content', 'publish'];
 
-function StepErrorSync() {
-  const { showErrors } = useStepperStep();
-  const { setStepShowErrors } = useCollaborativeEditStatus();
 
-  useEffect(() => {
-    setStepShowErrors(showErrors);
-  }, [showErrors, setStepShowErrors]);
-
-  return null;
-}
-
-function stepContent(isActive: boolean, children: ReactNode) {
-  if (!isActive) return null;
-  return (
-    <>
-      <StepErrorSync />
-      {children}
-    </>
-  );
-}
 
 export function EditLayout({ children, params }: LayoutProps) {
   const pathName = usePathname();
@@ -104,6 +86,7 @@ export function EditLayout({ children, params }: LayoutProps) {
     status,
     setStatus,
     runBeforeNavigateHandler,
+    setStepShowErrors,
     aboutCompleted,
     setAboutCompleted,
     peopleCompleted,
@@ -190,7 +173,11 @@ export function EditLayout({ children, params }: LayoutProps) {
       icon: IconFileDescription,
       isCompleted:
         aboutCompleted || (!completionReady && currentStep > 1),
-      content: stepContent(currentStep === 1, children),
+      content: wizardStepContent(
+        currentStep === 1,
+        children,
+        setStepShowErrors
+      ),
     },
     {
       step: 2,
@@ -199,7 +186,11 @@ export function EditLayout({ children, params }: LayoutProps) {
       icon: IconUsers,
       isCompleted:
         peopleCompleted || (!completionReady && currentStep > 2),
-      content: stepContent(currentStep === 2, children),
+      content: wizardStepContent(
+        currentStep === 2,
+        children,
+        setStepShowErrors
+      ),
     },
     {
       step: 3,
@@ -208,7 +199,11 @@ export function EditLayout({ children, params }: LayoutProps) {
       icon: IconShare,
       isCompleted:
         contentCompleted || (!completionReady && currentStep > 3),
-      content: stepContent(currentStep === 3, children),
+      content: wizardStepContent(
+        currentStep === 3,
+        children,
+        setStepShowErrors
+      ),
     },
     {
       step: 4,
@@ -216,7 +211,11 @@ export function EditLayout({ children, params }: LayoutProps) {
       description: 'Check readiness',
       icon: IconClipboardCheck,
       isCompleted: aboutCompleted && contentCompleted,
-      content: stepContent(currentStep === 4, children),
+      content: wizardStepContent(
+        currentStep === 4,
+        children,
+        setStepShowErrors
+      ),
     },
   ];
 
