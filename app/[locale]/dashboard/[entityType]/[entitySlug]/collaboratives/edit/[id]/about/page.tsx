@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import {
+  AssetUsage,
   CollaborativeInputPartial,
   UpdateCollaborativeMetadataInput,
 } from '@/gql/generated/graphql';
@@ -27,6 +28,7 @@ import {
 import { RichTextEditor } from '@/components/RichTextEditor';
 import { mediaUrl } from '@/lib/utils';
 import MediaImage from '@/components/MediaImage';
+import { uploadImage } from '../../../../upload-image';
 import {
   errorMessage,
   isCollaborativeAboutComplete,
@@ -603,6 +605,13 @@ export default function AboutPage() {
             error={summaryError}
             helpText="Describe the problem this Collaborative addresses, why collaboration is needed, and what the initiative aims to achieve."
             placeholder="Describe this Collaborative..."
+            onUploadImage={(file) =>
+              uploadImage(file, {
+                usedIn: AssetUsage.Collaboratives,
+                urlSlug: basic?.urlSlug,
+                ownerArgs,
+              })
+            }
             onChange={(value) => {
               setStatus('unsaved');
               const next = { ...formRef.current, summary: value };

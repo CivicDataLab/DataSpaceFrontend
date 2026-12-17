@@ -1,9 +1,22 @@
 'use client';
 
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import dynamic from 'next/dynamic';
-import { InlineMessage } from 'opub-ui';
+import { InlineMessage, toast } from 'opub-ui';
+import type { Quill } from 'react-quill-new';
 
+import {
+  IMAGE_UPLOAD_ACCEPT,
+  IMAGE_UPLOAD_TYPES,
+  type UploadImage,
+} from '@/lib/image-upload';
 import { sanitizeRichText } from '@/lib/sanitizeRichText';
 
 import 'react-quill-new/dist/quill.snow.css';
@@ -18,6 +31,13 @@ interface RichTextEditorProps {
   error?: string;
   readOnly?: boolean;
   showPreview?: boolean;
+  /** Without it the editor takes no images. */
+  onUploadImage?: UploadImage;
+}
+
+/** Text or an image; Quill leaves empty tags behind when everything is deleted. */
+function hasContent(html: string) {
+  return /<img\b/i.test(html) || html.replace(/<(.|\n)*?>/g, '').trim() !== '';
 }
 
 const RichTextEditor: React.FC<RichTextEditorProps> = ({
@@ -29,10 +49,21 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
   helpText,
   error,
   readOnly = false,
+  onUploadImage,
 }) => {
   const [isPreview, setIsPreview] = useState(false);
   const fieldId = useId();
   const editorRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const quillRef = useRef<Quill | null>(null);
+  const uploadingRef = useRef(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const canUpload = Boolean(onUploadImage);
+  // The toolbar must not be rebuilt on every render, so it reads the latest prop here.
+  const onUploadImageRef = useRef(onUploadImage);
+  useEffect(() => {
+    onUploadImageRef.current = onUploadImage;
+  });
 
   useEffect(() => {
     const root = editorRef.current;
@@ -79,22 +110,37 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
     []
   );
 
-  // Custom image handler to use URLs instead of base64
-  const imageHandler = function (this: {
-    quill: {
-      getSelection: () => { index: number } | null;
-      insertEmbed: (index: number, type: string, url: string) => void;
-    };
-  }) {
-    const url = prompt('Enter image URL:');
-    if (url) {
-      const quill = this.quill;
-      const range = quill.getSelection();
-      if (range) {
-        quill.insertEmbed(range.index, 'image', url);
+  const insertImages = useCallback(
+    async (quill: Quill, index: number, files: File[]) => {
+      const upload = onUploadImageRef.current;
+      if (!upload || uploadingRef.current || files.length === 0) return;
+
+      uploadingRef.current = true;
+      setIsUploading(true);
+      // Typing during the upload would move the place the image belongs.
+      quill.enable(false);
+      const urls: string[] = [];
+      try {
+        for (const file of files) urls.push(await upload(file));
+      } catch (uploadError) {
+        toast(
+          uploadError instanceof Error
+            ? uploadError.message
+            : 'Could not upload the image.'
+        );
       }
-    }
-  };
+      quill.enable(true);
+      // 'user' marks it as an edit, so onChange reports it.
+      urls.forEach((url, offset) =>
+        quill.insertEmbed(index + offset, 'image', url, 'user')
+      );
+      // Focus the editor: the pages save when it loses focus.
+      if (urls.length > 0) quill.setSelection(index + urls.length, 0);
+      uploadingRef.current = false;
+      setIsUploading(false);
+    },
+    []
+  );
 
   const modules = useMemo(
     () => ({
@@ -106,21 +152,39 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
               ['bold', 'italic', 'underline', 'strike'],
               [{ list: 'ordered' }, { list: 'bullet' }],
               [{ indent: '-1' }, { indent: '+1' }],
-              ['link', 'image'],
+              canUpload ? ['link', 'image'] : ['link'],
               [{ align: [] }],
               ['clean'],
               ['preview'], // Custom preview button
             ],
             handlers: {
-              preview: () => setIsPreview(!isPreview),
-              image: imageHandler,
+              preview: () => {
+                // The preview replaces the editor the image is going into.
+                if (!uploadingRef.current) setIsPreview(!isPreview);
+              },
+              image: function (this: { quill: Quill }) {
+                quillRef.current = this.quill;
+                fileInputRef.current?.click();
+              },
             },
           },
       clipboard: {
         matchVisual: false,
       },
+      // Dropped and pasted files. Quill's default embeds them as base64, which
+      // sanitizeRichText removes from the published page.
+      uploader: {
+        mimetypes: IMAGE_UPLOAD_TYPES,
+        handler: function (
+          this: { quill: Quill },
+          range: { index: number },
+          files: File[]
+        ) {
+          void insertImages(this.quill, range.index, files);
+        },
+      },
     }),
-    [readOnly, isPreview]
+    [readOnly, isPreview, canUpload, insertImages]
   );
 
   const formats = [
@@ -194,13 +258,11 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
             onChange={(content, _delta, source) => {
               // Quill also emits this while applying the saved HTML. That is not an edit.
               if (source !== 'user') return;
-              const stripped = content.replace(/<(.|\n)*?>/g, '').trim();
-              onChange(stripped === '' ? '' : content);
+              onChange(hasContent(content) ? content : '');
             }}
             onBlur={(_range, _source, editor) => {
               const html = editor?.getHTML?.() || value || '';
-              const stripped = html.replace(/<(.|\n)*?>/g, '').trim();
-              onBlur?.(stripped === '' ? '' : html);
+              onBlur?.(hasContent(html) ? html : '');
             }}
             modules={modules}
             formats={formats}
@@ -208,9 +270,26 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
             readOnly={readOnly}
             className={readOnly ? 'quill-readonly' : ''}
           />
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept={IMAGE_UPLOAD_ACCEPT}
+            aria-label="Upload an image"
+            className="hidden"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              const quill = quillRef.current;
+              event.target.value = '';
+              if (!file || !quill) return;
+              void insertImages(quill, quill.getSelection(true).index, [file]);
+            }}
+          />
         </div>
       )}
 
+      <p role="status" className="text-sm text-gray-500">
+        {isUploading ? 'Uploading image…' : ''}
+      </p>
       {error ? <InlineMessage message={error} fieldID={fieldId} /> : null}
       {helpText && <p className="text-sm text-gray-500 mt-1">{helpText}</p>}
       <style jsx global>{`

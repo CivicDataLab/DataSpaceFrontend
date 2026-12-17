@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { graphql } from '@/gql';
 import {
+  AssetUsage,
   MetadataModels,
   PromptDomain,
   PromptTaskType,
@@ -29,6 +30,8 @@ import { RichTextEditor } from '@/components/RichTextEditor';
 import { useDatasetLicenses } from '@/hooks/useDatasetLicenses';
 import { GraphQL } from '@/lib/api';
 import { enumValues } from '@/lib/enumValues';
+import type { UploadImage } from '@/lib/image-upload';
+import { uploadImage } from '../../../../upload-image';
 import DatasetLoading from '../../../components/loading-dataset';
 import { invalidateDatasetReview } from '../dataset-summary';
 import { useDatasetEditStatus } from '../context';
@@ -71,6 +74,7 @@ const datasetMetadataQueryDoc = graphql(`
     datasets(filters: $filters) {
       title
       id
+      urlSlug
       description
       datasetType
       tags {
@@ -351,11 +355,13 @@ function DraftDescription({
   value,
   onDraftDirty,
   onCommit,
+  onUploadImage,
   error,
 }: {
   value: string;
   onDraftDirty: (dirty: boolean, value: string) => void;
   onCommit: (value: string) => void;
+  onUploadImage: UploadImage;
   error?: string;
 }) {
   const [draft, setDraft] = useState(value);
@@ -378,6 +384,7 @@ function DraftDescription({
       label="Description *"
       value={draft}
       placeholder="Enter dataset description..."
+      onUploadImage={onUploadImage}
       helpText={`Character limit: ${draft.length}/1000`}
       error={error}
       onChange={(next) => {
@@ -1214,6 +1221,14 @@ export function EditMetadata({ id }: { id: string }) {
                   />
                   <DraftDescription
                     value={formData.description}
+                    onUploadImage={(file) =>
+                      uploadImage(file, {
+                        usedIn: AssetUsage.Datasets,
+                        urlSlug:
+                          getDatasetMetadata.data?.datasets?.[0]?.urlSlug,
+                        ownerArgs: { [params.entityType]: params.entitySlug },
+                      })
+                    }
                     error={
                       stepShowErrors && isRichTextEmpty(formData.description)
                         ? 'Description is required'
