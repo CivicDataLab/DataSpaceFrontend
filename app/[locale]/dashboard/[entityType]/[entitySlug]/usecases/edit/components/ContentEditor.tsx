@@ -24,8 +24,23 @@ import {
   IconTextCaption,
   IconTrash,
 } from '@tabler/icons-react';
-import { Button, Combobox, Icon, Popover, Text, TextField } from 'opub-ui';
+import {
+  Button,
+  Combobox,
+  DropZone,
+  Icon,
+  Popover,
+  Spinner,
+  Text,
+  TextField,
+  toast,
+} from 'opub-ui';
 
+import {
+  IMAGE_UPLOAD_ACCEPT,
+  IMAGE_UPLOAD_HINT,
+  type UploadImage,
+} from '@/lib/image-upload';
 import {
   ChartBlock,
   ContentBlock,
@@ -64,6 +79,7 @@ interface ContentEditorProps {
   blocks: ContentBlock[];
   onChange: (blocks: ContentBlock[]) => void;
   onSave: (blocks: ContentBlock[]) => void;
+  onUploadImage: UploadImage;
   chartOptions?: ChartOption[];
   showErrors?: boolean;
 }
@@ -100,6 +116,7 @@ export function ContentEditor({
   blocks,
   onChange,
   onSave,
+  onUploadImage,
   chartOptions = [],
   showErrors,
 }: ContentEditorProps) {
@@ -117,6 +134,12 @@ export function ContentEditor({
     blocksRef.current = nextBlocks;
     onChange(nextBlocks);
     if (persist) onSave(nextBlocks);
+  };
+
+  // The block may have changed, moved or gone while its image was uploading.
+  const setBlockImage = (id: string, src: string) => {
+    const block = blocksRef.current.find((item) => item.id === id);
+    if (block?.type === 'image') updateBlock(id, { ...block, src }, true);
   };
 
   const toggleBlock = (id: string) => {
@@ -220,6 +243,8 @@ export function ContentEditor({
                     <ImageBlockEditor
                       block={block}
                       showErrors={showErrors}
+                      onUploadImage={onUploadImage}
+                      onUploaded={(src) => setBlockImage(block.id, src)}
                       onChange={(next, persist) =>
                         updateBlock(block.id, next, persist)
                       }
@@ -415,10 +440,14 @@ function TextBlockEditor({
 function ImageBlockEditor({
   block,
   onChange,
+  onUploadImage,
+  onUploaded,
   showErrors,
 }: {
   block: ImageBlock;
   onChange: (block: ImageBlock, persist: boolean) => void;
+  onUploadImage: UploadImage;
+  onUploaded: (src: string) => void;
   showErrors?: boolean;
 }) {
   const imageUrl =
@@ -426,6 +455,21 @@ function ImageBlockEditor({
       ? ''
       : block.src;
   const previewUrl = isHostedImageUrl(imageUrl) ? imageUrl : '';
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isUploading, setIsUploading] = useState(false);
+
+  const upload = async (file?: File) => {
+    if (!file || isUploading) return;
+    setIsUploading(true);
+    try {
+      onUploaded(await onUploadImage(file));
+    } catch (error) {
+      toast(
+        error instanceof Error ? error.message : 'Could not upload the image.'
+      );
+    }
+    setIsUploading(false);
+  };
 
   return (
     <figure>
@@ -438,15 +482,63 @@ function ImageBlockEditor({
           className="h-auto w-full rounded-2 border-1 border-solid border-baseGraySlateSolid6 object-cover"
         />
       ) : null}
+      <div role="status">
+        {isUploading ? (
+          <div className="flex items-center gap-2 py-2">
+            <Spinner size={16} />
+            <Text variant="bodySm" color="subdued">
+              Uploading image…
+            </Text>
+          </div>
+        ) : null}
+      </div>
+      {!isUploading && previewUrl ? (
+        <div className="mt-2">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept={IMAGE_UPLOAD_ACCEPT}
+            aria-label="Replace image"
+            className="hidden"
+            onChange={(event) => {
+              void upload(event.target.files?.[0]);
+              event.target.value = '';
+            }}
+          />
+          <Button
+            kind="neutral"
+            size="slim"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            Replace
+          </Button>
+        </div>
+      ) : null}
+      {!isUploading && !previewUrl ? (
+        <DropZone
+          name={`content-image-${block.id}`}
+          label="Upload an image"
+          labelHidden
+          type="image"
+          accept={IMAGE_UPLOAD_ACCEPT}
+          allowMultiple={false}
+          onDrop={(files) => void upload(files[0])}
+        >
+          <DropZone.FileUpload
+            actionTitle="Browse File"
+            actionHint={`Drag and drop an image here, or click to browse. ${IMAGE_UPLOAD_HINT}`}
+          />
+        </DropZone>
+      ) : null}
       {showErrors && !previewUrl ? (
         <Text variant="bodySm" color="critical">
-          Paste an image URL
+          Upload an image or paste its URL
         </Text>
       ) : null}
       <PlainField
         name={`content-image-url-${block.id}`}
         value={imageUrl}
-        placeholder="Paste an image URL"
+        placeholder="Or paste an image URL"
         size="caption"
         onChange={(value) => onChange({ ...block, src: value }, false)}
         onBlur={(value) => onChange({ ...block, src: value.trim() }, true)}

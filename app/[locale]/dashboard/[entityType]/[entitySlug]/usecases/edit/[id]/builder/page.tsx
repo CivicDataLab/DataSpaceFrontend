@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { graphql } from '@/gql';
 import {
   AddUseCaseBuilderDashboardMutation,
+  AssetUsage,
   UpdateUseCaseBuilderDashboardMutation,
   UseCaseInputPartial,
 } from '@/gql/generated/graphql';
@@ -23,6 +24,7 @@ import { useSettleSaveStatus } from '@/app/[locale]/dashboard/[entityType]/[enti
 import { GraphQL } from '@/lib/api';
 import { mediaUrl } from '@/lib/utils';
 import MediaImage from '@/components/MediaImage';
+import { uploadImage } from '../../../../upload-image';
 import { ContentEditor } from '../../components/ContentEditor';
 import {
   extractEmbedUrl,
@@ -46,6 +48,7 @@ const FetchUseCaseBuilder = graphql(`
     useCases(filters: $filters) {
       id
       title
+      urlSlug
       summary
       logo {
         name
@@ -657,6 +660,13 @@ export default function BuilderPage() {
           <ContentEditor
             blocks={contentDoc.blocks}
             chartOptions={chartOptions}
+            onUploadImage={(file) =>
+              uploadImage(file, {
+                usedIn: AssetUsage.UseCases,
+                urlSlug: useCase?.urlSlug,
+                ownerArgs,
+              })
+            }
             onChange={(blocks) => {
               setStatus('unsaved');
               if (
