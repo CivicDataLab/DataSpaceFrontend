@@ -179,11 +179,3 @@
     stroke: var(--icon-critical) !important;
   }
 }
-
-/* Select and Combobox menus portal outside the sheet. Raise them and
-   restore clicks; the sheet marks outside content as non-interactive. */
-:global([class*='Select-module_Popover__']),
-:global([class*='Combobox-module_Popover__']) {
-  z-index: calc(var(--z-max) + 1);
-  pointer-events: auto;
-}

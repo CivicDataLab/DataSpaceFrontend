@@ -1,9 +1,3 @@
-:global([class*='Select-module_PopoverWrapper']),
-:global([class*='Select-module_Popover']) {
-  z-index: calc(var(--z-max) + 1);
-  pointer-events: auto;
-}
-
 .EditPage {
   display: flex;
   flex-direction: column;

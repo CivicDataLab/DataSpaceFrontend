@@ -37,3 +37,17 @@ header:has(.bhashini-plugin-container) {
 .bhashini-feedback-modal {
   z-index: 100001 !important;
 }
+
+/* Select menus portal to the page and use --z-6 (516). Dialogs use --z-max,
+   so the menu paints underneath. Raise the token the menu already reads;
+   the library copies that computed value onto its wrapper. */
+body:has([class*='Dialog-module_Dialog'], [class*='Sheet-module_Sheet'])
+  :is(
+    [class*='Select-module_PopoverWrapper'],
+    [class*='Select-module_Popover'],
+    [class*='Combobox-module_PopoverWrapper'],
+    [class*='Combobox-module_Popover']
+  ) {
+  --z-6: calc(var(--z-max) + 1);
+  pointer-events: auto;
+}

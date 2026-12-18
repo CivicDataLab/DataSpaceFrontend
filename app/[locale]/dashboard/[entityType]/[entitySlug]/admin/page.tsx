@@ -167,6 +167,17 @@ const Admin = () => {
   const entitySlug = params?.entitySlug;
   const ownerArgs = listingOwner(entityType, entitySlug);
   const currentUserId = useDashboardStore((state) => state.userDetails?.me?.id);
+  const canManageMembers = useDashboardStore((state) => {
+    const org = state.entityDetails?.organizations?.[0];
+    if (!org || org.slug !== entitySlug) return false;
+    return (
+      state.userDetails?.me?.organizationMemberships?.some(
+        (membership) =>
+          membership?.organization?.id === org.id &&
+          membership?.role?.name?.toLowerCase() === 'admin'
+      ) ?? false
+    );
+  });
 
   const [isOpen, setIsOpen] = useState(false);
   const [isEdit, setIsEdit] = useState(false);
@@ -252,9 +263,57 @@ const Admin = () => {
         hideSelection
         style={{ borderRadius: '20px' }}
         title="Admin & Members"
-        subtitle="Manage organisation members and their access."
-        addLabel="Add Member"
-        onAdd={() => openMember(emptyMember, false)}
+        subtitle={
+          canManageMembers
+            ? 'Manage organisation members and their access.'
+            : 'Organisation members and their roles.'
+        }
+        {...(canManageMembers
+          ? {
+              addLabel: 'Add Member',
+              onAdd: () => openMember(emptyMember, false),
+              getRowActions: (row: MemberRow) => {
+                const actions: DataTableRowAction[] = [
+                  {
+                    key: 'edit',
+                    icon: IconPencil,
+                    label: `Edit ${row.name}`,
+                    onClick: () =>
+                      openMember(
+                        {
+                          id: row.id,
+                          name: row.name,
+                          role: { id: row.roleId, name: row.role },
+                        },
+                        true
+                      ),
+                  },
+                ];
+
+                if (row.id !== currentUserId) {
+                  actions.push({
+                    key: 'delete',
+                    icon: IconTrash,
+                    label: 'Remove member',
+                    destructive: true,
+                    onClick: () =>
+                      mutate({
+                        input: {
+                          userId: row.id,
+                          roleId: row.roleId,
+                        },
+                      }),
+                    alert: {
+                      title: 'Remove member?',
+                      children: `Removing "${row.name}" will revoke their access to this organisation.`,
+                    },
+                  });
+                }
+
+                return actions;
+              },
+            }
+          : {})}
         placeholder="Search members..."
         sortColumns={['name', 'email', 'role', 'joined']}
         filters={roleFilter}
@@ -268,48 +327,8 @@ const Admin = () => {
         loadError={membersQuery.isError && !membersQuery.isFetching}
         onRetry={() => membersQuery.refetch()}
         onFiltersChange={setActiveFilters}
-        getRowActions={(row: MemberRow) => {
-          const actions: DataTableRowAction[] = [
-            {
-              key: 'edit',
-              icon: IconPencil,
-              label: `Edit ${row.name}`,
-              onClick: () =>
-                openMember(
-                  {
-                    id: row.id,
-                    name: row.name,
-                    role: { id: row.roleId, name: row.role },
-                  },
-                  true
-                ),
-            },
-          ];
-
-          if (row.id !== currentUserId) {
-            actions.push({
-              key: 'delete',
-              icon: IconTrash,
-              label: 'Remove member',
-              destructive: true,
-              onClick: () =>
-                mutate({
-                  input: {
-                    userId: row.id,
-                    roleId: row.roleId,
-                  },
-                }),
-              alert: {
-                title: 'Remove member?',
-                children: `Removing "${row.name}" will revoke their access to this organisation.`,
-              },
-            });
-          }
-
-          return actions;
-        }}
       />
-      {isOpen ? (
+      {canManageMembers && isOpen ? (
         <AddUser
           setIsOpen={setIsOpen}
           selectedUser={selectedUser}

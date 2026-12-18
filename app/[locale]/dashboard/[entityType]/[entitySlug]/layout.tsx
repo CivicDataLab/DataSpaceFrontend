@@ -4,15 +4,17 @@ import React, { useEffect } from 'react';
 import { notFound, useParams } from 'next/navigation';
 import { SidebarNavItem } from '@/types';
 import { useQuery } from '@tanstack/react-query';
+import { Button, Text } from 'opub-ui';
 
 import { useDashboardStore } from '@/config/store';
 import { GraphQL } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import BreadCrumbs from '@/components/BreadCrumbs';
+import { Loading } from '@/components/loading';
 import { DashboardNav } from '../../components/dashboard-nav';
 import { MobileDashboardNav } from '../../components/mobile-dashboard-nav';
 import styles from '../../components/styles.module.scss';
-import { getOrgDetailsQryDoc } from './schema';
+import { getOrgDetailsQryDoc, organizationDashboardQueryKey } from './schema';
 
 interface DashboardLayoutProps {
   children?: React.ReactNode;
@@ -22,9 +24,17 @@ export default function OrgDashboardLayout({ children }: DashboardLayoutProps) {
   const [isOpened, setIsOpened] = React.useState(false);
   const params = useParams<{ entityType: string; entitySlug: string }>();
   const { setEntityDetails, entityDetails, userDetails } = useDashboardStore();
+  const isOrganization = params.entityType === 'organization';
+  const currentUserId = userDetails?.me?.id;
 
+  // organizations(slug) returns this organisation only when the caller is a
+  // member, or a superuser. Anyone else gets an empty list.
   const EntityDetailsQryRes = useQuery(
-    [`entity_details_${params.entityType}`, params.entitySlug],
+    organizationDashboardQueryKey(
+      params.entityType,
+      params.entitySlug,
+      currentUserId ?? ''
+    ),
     () =>
       GraphQL(
         getOrgDetailsQryDoc,
@@ -33,7 +43,7 @@ export default function OrgDashboardLayout({ children }: DashboardLayoutProps) {
         },
         { slug: params.entitySlug }
       ),
-    { enabled: params.entityType === 'organization' }
+    { enabled: isOrganization && Boolean(currentUserId) }
   );
 
   useEffect(() => {
@@ -46,6 +56,29 @@ export default function OrgDashboardLayout({ children }: DashboardLayoutProps) {
     process.env.NEXT_PUBLIC_DATASPACE_FEATURE_ENABLED !== 'true' &&
     params.entityType === 'dataspace'
   ) {
+    return notFound();
+  }
+
+  const orgAccessPending =
+    isOrganization &&
+    (!currentUserId ||
+      EntityDetailsQryRes.isLoading ||
+      !EntityDetailsQryRes.isFetched);
+
+  if (orgAccessPending) {
+    return <Loading />;
+  }
+
+  if (isOrganization && EntityDetailsQryRes.isError) {
+    return (
+      <div className="flex h-[680px] w-full flex-col items-center justify-center gap-4">
+        <Text>Couldn&apos;t confirm your access to this organisation.</Text>
+        <Button onClick={() => EntityDetailsQryRes.refetch()}>Try again</Button>
+      </div>
+    );
+  }
+
+  if (isOrganization && !EntityDetailsQryRes.data?.organizations?.[0]) {
     return notFound();
   }
 

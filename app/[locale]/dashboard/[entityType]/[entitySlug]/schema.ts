@@ -1,5 +1,13 @@
 import { graphql } from '@/gql';
 
+export function organizationDashboardQueryKey(
+  entityType: string,
+  entitySlug: string,
+  userId: string
+) {
+  return ['entity_details', entityType, entitySlug, userId] as const;
+}
+
 export const getOrgDetailsQryDoc = graphql(`
   query getOrgDetailsQry($slug: String) {
     organizations(slug: $slug) {
