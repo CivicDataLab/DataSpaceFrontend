@@ -74,12 +74,6 @@
   }
 }
 
-:global([class*='Select-module_PopoverWrapper']),
-:global([class*='Combobox-module_PopoverWrapper']) {
-  z-index: calc(var(--z-max, 99999) + 1) !important;
-  pointer-events: auto;
-}
-
 .menu {
   display: flex;
   width: 148px;
