@@ -642,7 +642,11 @@ export default function AIModelDetailsPage() {
                   ownerArgs: { [params.entityType]: params.entitySlug },
                 })
               }
-              onBlur={() => handleSave()}
+              onBlur={(html) => {
+                const next = { ...formData, description: html };
+                setFormData(next);
+                handleSave(next);
+              }}
             />
           </div>
         </div>
