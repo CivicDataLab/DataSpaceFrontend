@@ -829,6 +829,10 @@ export default function VersionsPage() {
   const [responseDetailIds, setResponseDetailIds] = useState<number[]>([]);
   const hashHandled = useRef(false);
   const pendingAccessRef = useRef(false);
+  // Set when Add Access Method creates a version the user has not saved.
+  const unconfirmedVersionId = useRef<number | null>(null);
+  const discardingVersion = useRef(false);
+  const accessCreateCancelled = useRef(false);
   const [editingProvider, setEditingProvider] =
     useState<VersionProviderRow | null>(null);
 
@@ -898,8 +902,23 @@ export default function VersionsPage() {
       onSuccess: async (response) => {
         const refusal = saveRefusal(response?.createAiModelVersion);
         if (refusal) {
+          pendingAccessRef.current = false;
+          accessCreateCancelled.current = false;
           toast(`Error: ${refusal}`, { id: VERSIONS_ACTION_TOAST_ID });
           return;
+        }
+        const newVersionId = response?.createAiModelVersion?.data?.id;
+        if (accessCreateCancelled.current) {
+          accessCreateCancelled.current = false;
+          pendingAccessRef.current = false;
+          if (newVersionId) {
+            discardingVersion.current = true;
+            deleteVersion(newVersionId);
+          }
+          return;
+        }
+        if (pendingAccessRef.current && newVersionId) {
+          unconfirmedVersionId.current = newVersionId;
         }
         toast('New version created successfully!', {
           id: VERSIONS_ACTION_TOAST_ID,
@@ -908,7 +927,6 @@ export default function VersionsPage() {
 
         // Force refetch and update selected version
         const result = await refetch();
-        const newVersionId = response?.createAiModelVersion?.data?.id;
 
         if (newVersionId && result.data) {
           const refetchedVersions = result.data?.aiModels?.[0]?.versions || [];
@@ -928,6 +946,8 @@ export default function VersionsPage() {
         }
       },
       onError: (error: unknown) => {
+        pendingAccessRef.current = false;
+        accessCreateCancelled.current = false;
         toast(
           `Error: ${typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string' ? error.message : String(error)}`,
           { id: VERSIONS_ACTION_TOAST_ID }
@@ -1068,13 +1088,19 @@ export default function VersionsPage() {
       ),
     {
       onSuccess: () => {
-        toast('Version removed', { id: VERSIONS_ACTION_TOAST_ID });
+        const discarding = discardingVersion.current;
+        discardingVersion.current = false;
+        if (!discarding) {
+          toast('Version removed', { id: VERSIONS_ACTION_TOAST_ID });
+          unconfirmedVersionId.current = null;
+        }
         setVersionToDelete(null);
         closeVersionSheet();
         void refetch();
         invalidateVersionQueries();
       },
       onError: (error: unknown) => {
+        discardingVersion.current = false;
         toast(
           `Error: ${typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string' ? error.message : String(error)}`,
           { id: VERSIONS_ACTION_TOAST_ID }
@@ -1116,20 +1142,11 @@ export default function VersionsPage() {
   };
 
   const handleCreateNewVersion = () => {
-    let suggestedVersion = '1.0';
-    if (latestVersion?.version) {
-      const parts = latestVersion.version.split('.');
-      if (parts.length >= 2) {
-        const minor = parseInt(parts[1]) + 1;
-        suggestedVersion = `${parts[0]}.${minor}`;
-      }
-    }
-
     setIsProviderModalOpen(false);
     setEditingProvider(null);
     setSheetVersionId(null);
     setSelectedVersion(null);
-    setSheetName(suggestedVersion);
+    setSheetName('');
     setSheetLifecycle(AiModelLifecycleStage.Development);
     setSheetPrimary(versions.length === 0);
     setVersionTestInput('');
@@ -1201,7 +1218,12 @@ export default function VersionsPage() {
   };
 
   const handleSaveProvider = () => {
-    if (!selectedVersion) return;
+    if (!selectedVersion) {
+      toast('Enter a version name before adding an access method.', {
+        id: VERSIONS_VALIDATION_TOAST_ID,
+      });
+      return;
+    }
 
     if (!providerFormData.accessName.trim()) {
       toast('Access method name is required.', {
@@ -1557,11 +1579,20 @@ export default function VersionsPage() {
   };
 
   const closeVersionSheet = () => {
+    const discardId = unconfirmedVersionId.current;
+    if (pendingAccessRef.current && discardId == null) {
+      accessCreateCancelled.current = true;
+    }
+    unconfirmedVersionId.current = null;
     setSheetMode(null);
     setSheetVersionId(null);
     setIsProviderModalOpen(false);
     setEditingProvider(null);
     pendingAccessRef.current = false;
+    if (discardId != null && !discardingVersion.current) {
+      discardingVersion.current = true;
+      deleteVersion(discardId);
+    }
   };
 
   if (isLoading) {
@@ -1590,8 +1621,10 @@ export default function VersionsPage() {
       ? (sheetLifecycle as AiModelLifecycleStage)
       : AiModelLifecycleStage.Development;
 
+    pendingAccessRef.current = false;
+    accessCreateCancelled.current = false;
+    unconfirmedVersionId.current = null;
     if (sheetMode === 'add' || !sheetVersion) {
-      pendingAccessRef.current = false;
       createVersion({
         modelId: parseInt(params.id),
         version: name,
@@ -1618,9 +1651,9 @@ export default function VersionsPage() {
     }
     const name = sheetName.trim();
     if (!name) {
-      toast('Enter a version name before adding an access method.', {
-        id: VERSIONS_VALIDATION_TOAST_ID,
-      });
+      setEditingProvider(null);
+      resetProviderForm(true);
+      setIsProviderModalOpen(true);
       return;
     }
     const stage = (Object.values(AiModelLifecycleStage) as string[]).includes(
@@ -1628,6 +1661,7 @@ export default function VersionsPage() {
     )
       ? (sheetLifecycle as AiModelLifecycleStage)
       : AiModelLifecycleStage.Development;
+    accessCreateCancelled.current = false;
     pendingAccessRef.current = true;
     createVersion({
       modelId: parseInt(params.id),

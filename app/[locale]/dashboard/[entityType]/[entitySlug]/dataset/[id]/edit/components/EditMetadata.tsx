@@ -793,6 +793,17 @@ export function EditMetadata({ id }: { id: string }) {
     []
   );
 
+  const serverTitle = loadedDataset?.title;
+  useEffect(() => {
+    if (!serverTitle || draftFields.current.has('title')) return;
+    setFormData((prev) =>
+      prev.title === serverTitle ? prev : { ...prev, title: serverTitle }
+    );
+    setPreviousFormData((prev) =>
+      prev.title === serverTitle ? prev : { ...prev, title: serverTitle }
+    );
+  }, [serverTitle]);
+
   const handleChange = (field: string, value: FormFieldValue) => {
     formDataRef.current = {
       ...formDataRef.current,

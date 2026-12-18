@@ -2,13 +2,14 @@
 
 import { ReactNode, useEffect } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
+import { graphql } from '@/gql';
 import {
   IconClipboardCheck,
   IconCloudUpload,
   IconFileDescription,
 } from '@tabler/icons-react';
-import { useQuery } from '@tanstack/react-query';
-import { Icon, Text } from 'opub-ui';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Icon, Text, toast } from 'opub-ui';
 import type { StepperItem } from 'opub-ui';
 
 import { WizardFrame } from '@/app/[locale]/dashboard/[entityType]/[entitySlug]/provider-flow/WizardFrame';
@@ -18,6 +19,7 @@ import { GraphQL } from '@/lib/api';
 import { useDatasetEditStatus } from '../context';
 import {
   datasetSummaryQueryDoc,
+  invalidateDatasetReview,
   isDatasetMetadataComplete,
 } from '../dataset-summary';
 import styles from '../edit.module.scss';
@@ -41,9 +43,29 @@ const PATH_BY_STEP: Record<number, string> = {
 
 const layoutList = ['resources', 'metadata', 'publish'];
 
+const updateDatasetTitleMutationDoc = graphql(`
+  mutation SaveTitle($updateDatasetInput: UpdateDatasetInput!) {
+    updateDataset(updateDatasetInput: $updateDatasetInput) {
+      __typename
+      ... on TypeDataset {
+        id
+        title
+        created
+      }
+      ... on OperationInfo {
+        messages {
+          kind
+          message
+        }
+      }
+    }
+  }
+`);
+
 export function EditLayout({ children, params }: LayoutProps) {
   const pathName = usePathname();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const routerParams = useParams<{
     entityType: string;
     entitySlug: string;
@@ -74,6 +96,7 @@ export function EditLayout({ children, params }: LayoutProps) {
 
   const {
     status,
+    setStatus,
     runBeforeNavigateHandler,
     filesCompleted,
     setFilesCompleted,
@@ -91,6 +114,53 @@ export function EditLayout({ children, params }: LayoutProps) {
       }
     }
   }, [dataset, pathItem, setFilesCompleted, setMetadataCompleted]);
+
+  const { mutate: saveTitle } = useMutation(
+    (title: string) =>
+      GraphQL(
+        updateDatasetTitleMutationDoc,
+        {
+          [routerParams.entityType]: routerParams.entitySlug,
+        },
+        {
+          updateDatasetInput: {
+            dataset: routerParams.id,
+            title,
+          },
+        }
+      ),
+    {
+      onMutate: () => setStatus('loading'),
+      onSuccess: (result) => {
+        const saved = result.updateDataset;
+        if (saved.__typename !== 'TypeDataset') {
+          setStatus('success');
+          toast(
+            saved.messages?.[0]?.message ||
+              'Unable to update the dataset name.'
+          );
+          return;
+        }
+        setStatus('success');
+        void getDatasetTitleRes.refetch();
+        void queryClient.invalidateQueries({
+          queryKey: [`metadata_values_query_${routerParams.id}`],
+        });
+        invalidateDatasetReview(queryClient, routerParams.id);
+      },
+      onError: (error: unknown) => {
+        setStatus('success');
+        toast(
+          typeof error === 'object' &&
+            error !== null &&
+            'message' in error &&
+            typeof error.message === 'string'
+            ? error.message
+            : 'Unable to update the dataset name.'
+        );
+      },
+    }
+  );
 
   if (!pathItem) {
     return <>{children}</>;
@@ -154,6 +224,8 @@ export function EditLayout({ children, params }: LayoutProps) {
       title={dataset?.title ?? ''}
       untitledLabel="Untitled dataset"
       titlePending={!getDatasetTitleRes.isFetched}
+      titleFieldName="datasetTitle"
+      onTitleSave={(nextTitle) => saveTitle(nextTitle)}
       goBackURL={goBackURL}
       status={status}
       stepperClassName={styles.datasetStepper}
