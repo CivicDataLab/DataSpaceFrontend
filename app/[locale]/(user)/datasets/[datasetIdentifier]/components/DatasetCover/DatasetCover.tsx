@@ -498,7 +498,11 @@ function PublisherFact({
           alt=""
           width={36}
           height={36}
-          className="h-9 w-9 rounded-full object-cover"
+          className={
+            publisher.isPerson
+              ? 'h-9 w-9 rounded-full object-cover'
+              : 'box-border h-9 w-9 rounded-full border-1 border-solid border-baseGraySlateSolid6 bg-surfaceDefault object-contain p-05'
+          }
         />
       ) : (
         <span

@@ -76,11 +76,13 @@ export function ProfilePictureField({
   label,
   value,
   onChange,
+  isLogo = false,
 }: {
   id: string;
   label: string;
   value: ProfileImage;
   onChange: (file: File | null) => void;
+  isLogo?: boolean;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const preview = useMemo(() => imageSrc(value), [value]);
@@ -99,7 +101,11 @@ export function ProfilePictureField({
           <img
             src={preview}
             alt=""
-            className="size-10 shrink-0 rounded-full object-cover"
+            className={
+              isLogo
+                ? 'box-border size-10 shrink-0 rounded-full border-1 border-solid border-baseGraySlateSolid6 bg-surfaceDefault object-contain p-05'
+                : 'size-10 shrink-0 rounded-full object-cover'
+            }
           />
         ) : (
           <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surfaceSubdued">

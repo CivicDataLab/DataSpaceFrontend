@@ -202,7 +202,7 @@ const NODE_DOT = 'size-[12px] rounded-full bg-primaryBlue';
 /**
  * Each part of the collaborative strung along one line that ends in the
  * collaborative itself. Wide screens alternate icons above and below the
- * line; phones stack the parts down a vertical line.
+ * line; phones alternate the parts either side of a vertical line.
  */
 function Ecosystem({
   nodes,
@@ -284,31 +284,49 @@ function Ecosystem({
         aria-label="Collaborative ecosystem"
         className="m-0 flex list-none flex-col p-0 md:hidden"
       >
-        {nodes.map((node, index) => (
-          <li
-            key={node.key}
-            className="relative flex items-center gap-4 py-4 pl-[28px]"
-          >
-            <span
-              aria-hidden
-              className={`absolute left-[5px] w-px ${LINE} ${index === 0 ? 'bottom-0 top-1/2' : 'inset-y-0'}`}
-            />
-            <span
-              aria-hidden
-              className={`absolute left-0 top-1/2 -translate-y-1/2 ${NODE_DOT}`}
-            />
-            <NodeIcon icon={node.icon} className="size-[48px]" />
-            <NodeText node={node} align="start" />
-          </li>
-        ))}
-        <li className="relative flex flex-col items-center pl-[28px] pt-2">
+        {nodes.map((node, index) => {
+          const onRight = index % 2 === 0;
+          return (
+            <li
+              key={node.key}
+              className="grid grid-cols-[minmax(0,1fr)_12px_minmax(0,1fr)] gap-x-4"
+            >
+              {/* On phones the icon sits above the text, so the text gets the
+                  whole column instead of being cut off at the screen edge. */}
+              <div className="flex items-center justify-end gap-4 py-4 max-sm:flex-col-reverse max-sm:items-end max-sm:gap-2">
+                {onRight ? null : (
+                  <>
+                    <NodeText node={node} align="end" />
+                    <NodeIcon icon={node.icon} className="size-[48px]" />
+                  </>
+                )}
+              </div>
+              <div className="relative flex items-center justify-center">
+                <span
+                  aria-hidden
+                  className={`absolute left-1/2 w-px -translate-x-1/2 ${LINE} ${index === 0 ? 'bottom-0 top-1/2' : 'inset-y-0'}`}
+                />
+                <span aria-hidden className={`relative ${NODE_DOT}`} />
+              </div>
+              <div className="flex items-center gap-4 py-4 max-sm:flex-col max-sm:items-start max-sm:gap-2">
+                {onRight ? (
+                  <>
+                    <NodeIcon icon={node.icon} className="size-[48px]" />
+                    <NodeText node={node} align="start" />
+                  </>
+                ) : null}
+              </div>
+            </li>
+          );
+        })}
+        <li className="relative flex flex-col items-center pt-2">
           <span
             aria-hidden
-            className={`absolute left-[5px] top-0 h-[48px] w-px ${LINE}`}
+            className={`absolute left-1/2 top-0 h-[48px] w-px -translate-x-1/2 ${LINE}`}
           />
           <span
             aria-hidden
-            className={`absolute left-0 top-[48px] size-[12px] -translate-y-1/2 rounded-full ${LINE}`}
+            className={`absolute left-1/2 top-[48px] size-[12px] -translate-x-1/2 -translate-y-1/2 rounded-full ${LINE}`}
           />
           <div className="w-full max-w-[240px] px-6 py-10">
             <Hub title={title} pageUrl={pageUrl} />
@@ -336,16 +354,22 @@ function NodeIcon({
   );
 }
 
+const ALIGN_TEXT = {
+  center: 'text-center',
+  start: 'text-left',
+  end: 'text-right',
+} as const;
+
 function NodeText({
   node,
   align = 'center',
 }: {
   node: EcosystemNode;
-  align?: 'center' | 'start';
+  align?: 'center' | 'start' | 'end';
 }) {
   return (
     <span
-      className={`block min-w-0 px-1 md:px-0 lg:px-1 ${align === 'center' ? 'text-center' : 'text-left'}`}
+      className={`block min-w-0 px-1 md:px-0 lg:px-1 ${ALIGN_TEXT[align]}`}
     >
       <span className="block text-[14px] font-semi-bold leading-[1.25] text-primaryBlue md:text-[13px] lg:text-[16px]">
         {node.label}

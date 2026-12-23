@@ -376,6 +376,7 @@ const OrgProfile = () => {
             <ProfilePictureField
               id="organization-logo"
               label="Organization logo"
+              isLogo
               value={formData.logo}
               onChange={(file) => {
                 // Removing a freshly picked file goes back to the saved logo;

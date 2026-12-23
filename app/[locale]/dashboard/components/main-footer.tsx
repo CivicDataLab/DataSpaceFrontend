@@ -72,8 +72,8 @@ const MainFooter = () => {
   ];
   return (
     <div className="bg-primaryBlue">
-      <div className="flex items-center justify-between p-4 lg:px-20 lg:py-6 relative lg:flex-row flex-wrap gap-2">
-        <div className="flex gap-3 lg:gap-6 uppercase text-sm lg:text-base order-1 lg:order-none">
+      <div className="relative flex flex-col items-center gap-5 px-4 py-6 text-center lg:flex-row lg:flex-wrap lg:justify-between lg:gap-2 lg:px-20 lg:py-6 lg:text-left">
+        <div className="flex gap-6 uppercase text-sm lg:text-base">
           <Link href={aboutUsHref}>
             <Text color="onBgDefault">About Us</Text>
           </Link>
@@ -84,19 +84,19 @@ const MainFooter = () => {
             <Text color="onBgDefault">Privacy</Text>
           </Link>
         </div>
-        <div className="flex lg:hidden gap-2 order-2">
+        <div className="flex lg:hidden gap-3">
           {socialMedia.map((item, index) => (
             <Link
               key={index}
               href={item.link}
               target="_blank"
               aria-label={item.label}
-              className="h-8 w-8 rounded-5 bg-tertiaryAccent p-1.5"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-tertiaryAccent"
             >
               <Icon
                 className={cn(styles.FooterIcons)}
                 source={item.icon}
-                size={16}
+                size={20}
               />
             </Link>
           ))}
@@ -108,7 +108,7 @@ const MainFooter = () => {
               href={item.link}
               target="_blank"
               aria-label={item.label}
-              className="h-8 w-8 lg:h-10 lg:w-10 rounded-5 bg-tertiaryAccent p-1.5 lg:p-2"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-tertiaryAccent"
             >
               <Icon
                 className={cn(styles.FooterIcons)}
@@ -118,7 +118,7 @@ const MainFooter = () => {
             </Link>
           ))}
         </div>
-        <div className="text-white text-xs lg:text-base order-3 lg:order-none">
+        <div className="text-white text-xs lg:text-base">
           <Text color="onBgDefault">
             Made in India. A{' '}
             <span className="bhashini-skip-translation">DataSpace</span> product
