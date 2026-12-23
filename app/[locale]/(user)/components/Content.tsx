@@ -98,12 +98,12 @@ export const Content = () => {
               <Spinner />
             </div>
           ) : (
-            <div className="flex w-full flex-wrap items-center gap-4 md:gap-5 lg:flex-nowrap">
+            <div className="grid w-full grid-flow-col grid-cols-2 grid-rows-2 gap-4 md:flex md:flex-wrap md:items-center md:gap-5 lg:flex-nowrap">
               {Metrics.map((item, index) => (
                 <Link
                   key={`${item.label}_${index}`}
                   href={item.link}
-                  className="w-[177px] rounded-[8px] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-interactive-focused)] md:basis-[177px]"
+                  className="w-full rounded-[8px] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-interactive-focused)] md:w-[177px] md:basis-[177px]"
                   data-tour={
                     index === 0
                       ? 'datasets-link'
@@ -114,7 +114,7 @@ export const Content = () => {
                           : undefined
                   }
                 >
-                  <div className="flex h-[100px] flex-col justify-center rounded-[8px] bg-surfaceStats px-10 py-10 text-center">
+                  <div className="flex h-[100px] flex-col justify-center rounded-[8px] bg-surfaceStats px-2 py-10 text-center md:px-10">
                     <Text variant="heading3xl" className="text-primaryBlue">
                       {item.count}
                     </Text>

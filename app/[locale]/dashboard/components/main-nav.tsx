@@ -164,21 +164,13 @@ export function MainNav({ hideSearch = false }: MainNavProps) {
     <nav className="z-50 sticky top-1 min-h-[80px] px-4 py-6 sm:py-8 md:py-5 lg:px-6 lg:py-3">
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-1">
-          <div className="lg:hidden">
-            <Sidebar
-              data={[...exploreLinks, ...Navigation]}
-              session={session}
-              status={status}
-              signIn={signIn}
-            />
-          </div>
           <Link href={'/'}>
             <div className="flex items-center gap-2">
-              <div className="group relative h-[35px] w-[130px] overflow-hidden md:h-[40px] md:w-[150px] lg:h-[68px] lg:w-[183px]">
+              <div className="group relative h-[35px] w-[72px] overflow-hidden md:h-[40px] md:w-[82px] lg:h-[68px] lg:w-[115px]">
                 {/* Static Logo */}
                 <div className="absolute inset-0">
                   <Image
-                    src="/dataspacelogosep2025.png"
+                    src="/CivicDataSpace-logo/civicdataspace-logo-v2.svg"
                     alt="CivicDataSpace home"
                     layout="fill"
                     objectFit="contain"
@@ -315,6 +307,14 @@ export function MainNav({ hideSearch = false }: MainNavProps) {
             </div>
           )}
           <BhashiniTranslation />
+          <div className="lg:hidden">
+            <Sidebar
+              data={[...exploreLinks, ...Navigation]}
+              session={session}
+              status={status}
+              signIn={signIn}
+            />
+          </div>
         </div>
       </div>
     </nav>

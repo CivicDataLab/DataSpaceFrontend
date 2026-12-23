@@ -57,7 +57,11 @@ export function EventCard({
         ) : null}
 
         <div className="flex items-center gap-2">
-          <HostAvatar src={avatar} name={hostName} />
+          <HostAvatar
+            src={avatar}
+            name={hostName}
+            isLogo={Boolean(event.organization?.logo)}
+          />
           {hostName && (
             <Text variant="bodySm" color="subdued">
               {hostName}
@@ -74,7 +78,15 @@ export function EventCard({
   );
 }
 
-function HostAvatar({ src, name }: { src: string | null; name: string }) {
+function HostAvatar({
+  src,
+  name,
+  isLogo,
+}: {
+  src: string | null;
+  name: string;
+  isLogo: boolean;
+}) {
   if (src) {
     return (
       <MediaImage
@@ -83,7 +95,11 @@ function HostAvatar({ src, name }: { src: string | null; name: string }) {
         width={24}
         height={24}
         fallback="/profile.png"
-        className="h-6 w-6 shrink-0 rounded-full object-cover"
+        className={
+          isLogo
+            ? 'box-border h-6 w-6 shrink-0 rounded-full border-1 border-solid border-baseGraySlateSolid6 bg-surfaceDefault object-contain p-025'
+            : 'h-6 w-6 shrink-0 rounded-full object-cover'
+        }
       />
     );
   }

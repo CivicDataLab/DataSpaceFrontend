@@ -264,7 +264,11 @@ function PublisherCard({ publisher }: { publisher: MetadataPublisher }) {
               alt=""
               width={48}
               height={48}
-              className="h-12 w-12 shrink-0 rounded-full object-cover"
+              className={
+                publisher.isPerson
+                  ? 'h-12 w-12 shrink-0 rounded-full object-cover'
+                  : 'box-border h-12 w-12 shrink-0 rounded-full border-1 border-solid border-baseGraySlateSolid6 bg-surfaceDefault object-contain p-1'
+              }
             />
           ) : (
             <span

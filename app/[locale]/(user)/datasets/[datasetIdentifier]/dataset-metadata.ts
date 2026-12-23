@@ -35,6 +35,7 @@ export type MetadataPublisher = {
   imageSrc: string | null;
   bio: string | null;
   location: string | null;
+  isPerson: boolean;
 };
 
 export type MetadataPanel = {
@@ -112,6 +113,7 @@ function metadataPublisher(
       imageSrc: backendFileUrl(dataset.user.profilePicture?.url),
       bio: dataset.user.bio?.trim() || null,
       location: dataset.user.location?.trim() || null,
+      isPerson: true,
     };
   }
 
@@ -128,6 +130,7 @@ function metadataPublisher(
     imageSrc: backendFileUrl(organization.logo?.url),
     bio: organization.description?.trim() || null,
     location: organization.location?.trim() || null,
+    isPerson: false,
   };
 }
 
