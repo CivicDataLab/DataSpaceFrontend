@@ -105,5 +105,11 @@ function serverMessage(error: unknown): string | undefined {
 }
 
 export function errorMessage(error: unknown, fallback: string) {
-  return serverMessage(error) ?? messageOf(error) ?? fallback;
+  const fromServer = serverMessage(error);
+  if (fromServer) return fromServer;
+  // With a response but no words from the server (a gateway page), the
+  // client's own message is the whole request and response as JSON.
+  const answered =
+    typeof error === 'object' && error !== null && 'response' in error;
+  return (answered ? null : messageOf(error)) ?? fallback;
 }
