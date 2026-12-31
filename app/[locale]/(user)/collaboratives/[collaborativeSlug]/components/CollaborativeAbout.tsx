@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import {
   IconBook,
   IconBuilding,
+  IconCalendarEvent,
   IconCalendarWeek,
   IconDatabase,
   IconGitBranch,
@@ -19,6 +20,7 @@ import { CollaborativeQr } from './CollaborativeQr';
 export type EcosystemCounts = {
   useCases: number;
   publications: number;
+  events: number;
   datasets: number;
   people: number;
   organisations: number;
@@ -61,6 +63,16 @@ export function CollaborativeAbout({
           },
         ]
       : []),
+    ...(counts.events > 0
+      ? [
+          {
+            key: 'events',
+            label: 'Events',
+            caption: `${counts.events} connected`,
+            icon: IconCalendarEvent,
+          },
+        ]
+      : []),
     {
       key: 'datasets',
       label: 'Datasets',
@@ -86,7 +98,12 @@ export function CollaborativeAbout({
             label: 'SDG Goals',
             caption: `${counts.sdgs} ${counts.sdgs === 1 ? 'goal' : 'goals'}`,
             icon: IconTarget,
-            iconSide: 'below' as const,
+            // With all seven parts the columns are narrow, so this one takes
+            // its turn above the line; its label would touch the one before.
+            iconSide:
+              counts.publications > 0 && counts.events > 0
+                ? undefined
+                : ('below' as const),
           },
         ]
       : []),
@@ -187,13 +204,14 @@ type EcosystemNode = {
 
 /**
  * One column per part plus a wider one for the hub. There are always 4 parts,
- * plus publications and SDG goals when the collaborative has them. Written out
- * in full because Tailwind only builds class names it can read.
+ * plus publications, events and SDG goals when the collaborative has them.
+ * Written out in full because Tailwind only builds class names it can read.
  */
 const ECOSYSTEM_COLUMNS: Record<number, string> = {
   4: 'md:[grid-template-columns:repeat(4,minmax(0,1fr))_minmax(0,2.2fr)] lg:[grid-template-columns:repeat(4,minmax(0,1fr))_minmax(0,1.75fr)]',
   5: 'md:[grid-template-columns:repeat(5,minmax(0,1fr))_minmax(0,2.2fr)] lg:[grid-template-columns:repeat(5,minmax(0,1fr))_minmax(0,1.75fr)]',
   6: 'md:[grid-template-columns:repeat(6,minmax(0,1fr))_minmax(0,2.2fr)] lg:[grid-template-columns:repeat(6,minmax(0,1fr))_minmax(0,1.75fr)]',
+  7: 'md:[grid-template-columns:repeat(7,minmax(0,1fr))_minmax(0,2.2fr)] lg:[grid-template-columns:repeat(7,minmax(0,1fr))_minmax(0,1.75fr)]',
 };
 
 const LINE = 'bg-[#727272]/60';

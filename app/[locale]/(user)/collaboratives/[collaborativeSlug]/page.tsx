@@ -170,7 +170,8 @@ export default async function CollaborativeDetailPage({ params }: PageProps) {
               explore.people.length + explore.organisations.length,
             datasetsAndUseCases:
               explore.datasets.length + explore.useCases.length,
-            publications: explore.publications.length,
+            publicationsAndEvents:
+              explore.publications.length + explore.events.length,
           }}
         />
         <div className="mx-auto box-border min-w-0 max-w-[1480px] px-4 md:px-6 lg:px-8 xl:px-10">
@@ -186,6 +187,7 @@ export default async function CollaborativeDetailPage({ params }: PageProps) {
             counts={{
               useCases: explore.useCases.length,
               publications: explore.publications.length,
+              events: explore.events.length,
               datasets: explore.datasets.length,
               people: explore.people.length,
               organisations: explore.organisations.length,
