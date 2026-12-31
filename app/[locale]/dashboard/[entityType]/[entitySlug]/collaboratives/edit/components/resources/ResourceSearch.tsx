@@ -48,7 +48,7 @@ function useKindSearch(kind: ResourceKind, term: string): KindQuery {
   return {
     kind,
     rows: query.data?.pages.flatMap((page) => page.rows) ?? [],
-    isLoading: query.isLoading || query.isRefetching,
+    isLoading: query.isLoading || query.isFetching,
     isError: query.isError,
     hasMore: Boolean(query.hasNextPage),
     loadMore: () => void query.fetchNextPage(),
