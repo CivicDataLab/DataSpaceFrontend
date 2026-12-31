@@ -190,6 +190,11 @@ export function ResourcesSection({
       ) : null}
       <AddDatasetSheet
         {...sheetProps('dataset')}
+        onAdded={() => {
+          void onChanged();
+          // The dataset may have brought new tags.
+          void tagsQuery.refetch();
+        }}
         publishOnSave
         sectors={
           sectorsQuery.data?.sectors?.map((sector) => ({
