@@ -40,7 +40,9 @@ function drawer() {
   const call =
     (name: string) =>
     async (...args: unknown[]) => {
-      log.push([name, ...args.filter((arg) => typeof arg === 'string')].join(' '));
+      log.push(
+        [name, ...args.filter((arg) => typeof arg === 'string')].join(' ')
+      );
       if (failures[name]) throw failures[name];
       return 'event-1';
     };
@@ -76,8 +78,13 @@ test('an event without its required fields is refused in the form', () => {
 });
 
 test('an event cannot end before it starts, but can end the same day', () => {
-  assert.ok(eventFieldErrors({ ...event, endDate: '2027-01-09' }, true).endDate);
-  assert.deepEqual(eventFieldErrors({ ...event, endDate: '2027-01-10' }, true), {});
+  assert.ok(
+    eventFieldErrors({ ...event, endDate: '2027-01-09' }, true).endDate
+  );
+  assert.deepEqual(
+    eventFieldErrors({ ...event, endDate: '2027-01-10' }, true),
+    {}
+  );
 });
 
 test('only a Luma embed is accepted', () => {
@@ -172,9 +179,18 @@ test('shows the backend message without the request dump', () => {
     failureMessage(refusal('Cannot publish yet: add a title.'), 'Try again.'),
     'Cannot publish yet: add a title.'
   );
-  assert.equal(failureMessage(new Error('Not connected.'), 'Try again.'), 'Not connected.');
-  assert.equal(failureMessage(new TypeError('Failed to fetch'), 'Try again.'), 'Try again.');
-  assert.equal(failureMessage(refusal('Bad gateway', 502), 'Try again.'), 'Try again.');
+  assert.equal(
+    failureMessage(new Error('Not connected.'), 'Try again.'),
+    'Not connected.'
+  );
+  assert.equal(
+    failureMessage(new TypeError('Failed to fetch'), 'Try again.'),
+    'Try again.'
+  );
+  assert.equal(
+    failureMessage(refusal('Bad gateway', 502), 'Try again.'),
+    'Try again.'
+  );
   assert.equal(failureMessage(undefined, 'Try again.'), 'Try again.');
 });
 
@@ -202,7 +218,8 @@ test('an item answer counts as saved only with an id', () => {
   assert.throws(() => requireItemId({}, 'Failed.'), /Failed\./);
   assert.throws(() => requireItemId(null, 'Failed.'), /Failed\./);
   assert.throws(
-    () => requireItemId({ messages: [{ message: 'No permission.' }] }, 'Failed.'),
+    () =>
+      requireItemId({ messages: [{ message: 'No permission.' }] }, 'Failed.'),
     /No permission\./
   );
 });
