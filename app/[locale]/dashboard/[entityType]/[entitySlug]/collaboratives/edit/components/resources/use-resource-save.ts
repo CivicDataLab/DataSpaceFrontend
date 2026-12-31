@@ -7,7 +7,6 @@ import {
   canDeleteDraft,
   failureMessage,
   newSession,
-  noteFailure,
   type SaveSession,
 } from './resource-save';
 import { runSaveSteps, type SaveStep } from './save-steps';
@@ -62,7 +61,6 @@ export function useResourceSave({
     try {
       await runSaveSteps(steps, finished);
     } catch (failure: unknown) {
-      noteFailure(session.current, steps, failure);
       setLocked(finished.has('publish'));
       setError(
         failureMessage(failure, `Could not add the ${noun}. Please try again.`)

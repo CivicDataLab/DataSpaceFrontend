@@ -1,6 +1,6 @@
 import type { UseCaseContentDocument } from '../../../../usecases/edit/content-document';
 import { fileKey, fileProblem } from './file-check.ts';
-import type { SaveSession } from './resource-save';
+import { connectStep, type SaveSession } from './resource-save.ts';
 import type { SaveStep } from './save-steps';
 
 export interface Option {
@@ -106,7 +106,7 @@ export function getUseCaseSteps(
       input: JSON.stringify(datasets),
       run: () => calls.setDatasets(session.id, datasets),
     },
-    { name: 'connect', run: () => calls.connect(session.id) },
+    connectStep(session, calls.connect),
     { name: 'publish', run: () => calls.publish(session.id) },
   ];
 }
