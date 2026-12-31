@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import {
   connectedContentText,
+  errorMessage,
   firstIncompleteCollaborativeEditStep,
   isCollaborativeContentComplete,
 } from './collaborative-summary.ts';
@@ -70,4 +71,27 @@ test('the wizard opens on content until something is connected', () => {
     firstIncompleteCollaborativeEditStep({ ...about, events: [{}] }),
     'publish'
   );
+});
+
+test('a refused GraphQL call shows only what the server said', () => {
+  const refused = 'Collaborative with ID 4 is not in draft status.';
+  const error = Object.assign(
+    new Error(`${refused}: {"response":{},"request":{"query":"mutation"}}`),
+    { response: { status: 200, errors: [{ message: refused }] } }
+  );
+  assert.equal(errorMessage(error, 'Fallback'), refused);
+});
+
+test('other errors show their message, or the fallback without one', () => {
+  assert.equal(errorMessage(new Error('No network'), 'Fallback'), 'No network');
+  assert.equal(
+    errorMessage(
+      Object.assign(new Error('Bad gateway'), { response: { status: 502 } }),
+      'Fallback'
+    ),
+    'Bad gateway'
+  );
+  for (const error of [null, 'text', {}, new Error(' ')]) {
+    assert.equal(errorMessage(error, 'Fallback'), 'Fallback');
+  }
 });

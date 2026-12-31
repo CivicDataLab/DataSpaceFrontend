@@ -78,15 +78,32 @@ export function firstIncompleteCollaborativeEditStep(
   return 'publish';
 }
 
-export function errorMessage(error: unknown, fallback: string) {
-  if (
-    typeof error === 'object' &&
-    error !== null &&
-    'message' in error &&
-    typeof error.message === 'string' &&
-    error.message.trim()
-  ) {
-    return error.message;
+function messageOf(value: unknown): string | undefined {
+  if (typeof value !== 'object' || value === null || !('message' in value)) {
+    return undefined;
   }
-  return fallback;
+  return typeof value.message === 'string' && value.message.trim()
+    ? value.message
+    : undefined;
+}
+
+/** The server's own words. A GraphQL client error adds the whole request to them. */
+function serverMessage(error: unknown): string | undefined {
+  if (typeof error !== 'object' || error === null || !('response' in error)) {
+    return undefined;
+  }
+  const { response } = error;
+  if (
+    typeof response !== 'object' ||
+    response === null ||
+    !('errors' in response) ||
+    !Array.isArray(response.errors)
+  ) {
+    return undefined;
+  }
+  return messageOf(response.errors[0]);
+}
+
+export function errorMessage(error: unknown, fallback: string) {
+  return serverMessage(error) ?? messageOf(error) ?? fallback;
 }
