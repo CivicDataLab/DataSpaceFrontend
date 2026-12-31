@@ -1,4 +1,4 @@
-import { Metadata } from 'next';
+import type { Metadata } from 'next';
 import { twMerge, type ClassNameValue } from 'tailwind-merge';
 
 type MetadataOptions = {
