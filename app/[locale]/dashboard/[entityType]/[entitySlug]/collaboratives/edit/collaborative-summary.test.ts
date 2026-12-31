@@ -86,10 +86,13 @@ test('other errors show their message, or the fallback without one', () => {
   assert.equal(errorMessage(new Error('No network'), 'Fallback'), 'No network');
   assert.equal(
     errorMessage(
-      Object.assign(new Error('Bad gateway'), { response: { status: 502 } }),
+      Object.assign(
+        new Error('GraphQL Error (Code: 502): {"response":{},"request":{}}'),
+        { response: { status: 502 } }
+      ),
       'Fallback'
     ),
-    'Bad gateway'
+    'Fallback'
   );
   for (const error of [null, 'text', {}, new Error(' ')]) {
     assert.equal(errorMessage(error, 'Fallback'), 'Fallback');
