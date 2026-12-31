@@ -67,6 +67,11 @@ export type CollaborativeExploreData = {
   people: MemberRow[];
 };
 
+// An owner previewing a draft also gets their linked drafts; the public page
+// will not show those.
+const isPublished = (item: { status?: string | null }) =>
+  item.status === 'PUBLISHED';
+
 /**
  * `linkBase` is put in front of every link: empty on the main site, the
  * platform address on a collaborative's own subdomain.
@@ -79,12 +84,16 @@ export function collaborativeExploreData(
     rows.map((row) => ({ ...row, href: `${linkBase}${row.href}` }));
 
   return {
-    useCases: withBase((collaborative.useCases ?? []).map(useCaseRow)),
+    useCases: withBase(
+      (collaborative.useCases ?? []).filter(isPublished).map(useCaseRow)
+    ),
     publications: withBase(
       (collaborative.publications ?? []).map(publicationRow)
     ),
     events: withBase((collaborative.events ?? []).map(eventRow)),
-    datasets: withBase((collaborative.datasets ?? []).map(datasetRow)),
+    datasets: withBase(
+      (collaborative.datasets ?? []).filter(isPublished).map(datasetRow)
+    ),
     organisations: withBase(organisationRows(collaborative)),
     people: withBase(peopleRows(collaborative)),
   };
