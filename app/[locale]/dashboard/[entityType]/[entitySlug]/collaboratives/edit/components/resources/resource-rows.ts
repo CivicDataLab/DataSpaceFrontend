@@ -137,7 +137,8 @@ export function searchParams(term: string, page: number): string {
     query: term,
     size: String(SEARCH_PAGE_SIZE),
     page: String(page),
-    sort: 'recent',
+    // "All" lists three of each kind, so an exact name has to rank first.
+    sort: 'relevance',
   })}`;
 }
 
