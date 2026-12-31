@@ -3,7 +3,7 @@ import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 
 import locales from '@/config/locales';
-import { GraphQLPublic, nullIfMissing } from '@/lib/api';
+import { GraphQL, GraphQLPublic, nullIfMissing } from '@/lib/api';
 import { isCollaborativeSubdomainHost } from '@/lib/collaborativesRouting';
 import {
   backendFileUrl,
@@ -31,17 +31,27 @@ type PageProps = {
 
 /**
  * Listing and subdomain links use the slug; newer links use the public id.
+ * The API hides a draft from an anonymous request, so a miss is asked again
+ * with the visitor's session: that is how its owner previews a draft. Published
+ * pages never need the session, so everyone sees the same one.
  * Null means no such collaborative. If the API is down, this throws, so the
  * visitor sees an error page instead of a "not found" page.
  */
 async function findCollaborative<TResult>(
   segment: string,
-  load: (lookup: { slug?: string; publicId?: string }) => Promise<TResult>,
+  load: (
+    send: typeof GraphQLPublic,
+    lookup: { slug?: string; publicId?: string }
+  ) => Promise<TResult>,
   pick: (result: TResult) => unknown
 ): Promise<TResult | null> {
-  const bySlug = await load({ slug: segment }).catch(nullIfMissing);
-  if (bySlug && pick(bySlug)) return bySlug;
-  return load({ publicId: segment }).catch(nullIfMissing);
+  for (const send of [GraphQLPublic, GraphQL]) {
+    for (const lookup of [{ slug: segment }, { publicId: segment }]) {
+      const result = await load(send, lookup).catch(nullIfMissing);
+      if (result && pick(result)) return result;
+    }
+  }
+  return null;
 }
 
 function pageUrl(slug: string): string {
@@ -66,7 +76,7 @@ export async function generateMetadata({
   // between "not found" and an error.
   const result = await findCollaborative(
     collaborativeSlug,
-    (lookup) => GraphQLPublic(collaborativeMetaQuery, {}, lookup),
+    (send, lookup) => send(collaborativeMetaQuery, {}, lookup),
     (data) => data.collaborativeBySlug
   ).catch(() => null);
   const collaborative = result?.collaborativeBySlug;
@@ -104,7 +114,7 @@ export default async function CollaborativeDetailPage({ params }: PageProps) {
   const { locale, collaborativeSlug } = await params;
   const result = await findCollaborative(
     collaborativeSlug,
-    (lookup) => GraphQLPublic(collaborativeDetailsQuery, {}, lookup),
+    (send, lookup) => send(collaborativeDetailsQuery, {}, lookup),
     (data) => data.collaborativeBySlug
   );
   const collaborative = result?.collaborativeBySlug;
@@ -140,7 +150,9 @@ export default async function CollaborativeDetailPage({ params }: PageProps) {
   return (
     <>
       <JsonLd json={jsonLd} />
-      <CollaborativeViewTracker id={collaborative.id} title={title} />
+      {collaborative.status === 'PUBLISHED' ? (
+        <CollaborativeViewTracker id={collaborative.id} title={title} />
+      ) : null}
       <main className="bg-white">
         {onSubdomain ? null : (
           <BreadCrumbs
