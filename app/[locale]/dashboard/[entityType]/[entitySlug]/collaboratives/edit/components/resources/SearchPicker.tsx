@@ -101,7 +101,7 @@ export function SearchPicker({
                 <li key={item.value}>
                   <button
                     type="button"
-                    className="border-0 flex w-full cursor-pointer flex-col rounded-1 bg-transparent px-2 py-2 text-left hover:bg-baseGraySlateSolid3"
+                    className="border-none flex w-full cursor-pointer flex-col rounded-1 bg-transparent px-2 py-2 text-left hover:bg-baseGraySlateSolid3"
                     onClick={() => {
                       onChange([...selected, item]);
                       type('');
