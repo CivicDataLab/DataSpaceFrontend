@@ -134,6 +134,7 @@ export const collaborativeDetailsQuery = graphql(`
         description
         publicationDate
         created
+        downloadCount
         isIndividualPublication
         resourceType {
           name

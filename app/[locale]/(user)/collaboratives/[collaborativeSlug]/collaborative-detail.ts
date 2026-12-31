@@ -169,7 +169,7 @@ function publicationRow(
     dateLabel: formatDate(date),
     geography,
     sector,
-    downloadCount: 0,
+    downloadCount: publication.downloadCount,
     ...publisherOf(
       publication.isIndividualPublication,
       publication.user,
