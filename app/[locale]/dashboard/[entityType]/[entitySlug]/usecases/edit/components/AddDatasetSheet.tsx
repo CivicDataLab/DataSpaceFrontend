@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { errorMessage } from '@/app/[locale]/dashboard/[entityType]/[entitySlug]/collaboratives/edit/collaborative-summary';
 import {
   draftToDiscard,
   fillBlanks,
@@ -247,6 +248,7 @@ export interface AddDatasetSheetProps {
   connectedDatasetIds: string[];
   onAdded: () => void;
   onBusy?: (busy: boolean) => void;
+  /** Connects the dataset when `publishOnSave` is set. */
   onConnect?: (datasetId: string) => Promise<void>;
   intro?: string;
   successMessage?: string;
@@ -583,9 +585,7 @@ export function AddDatasetSheet({
         uploadedKeyRef.current = currentFileKey;
       }
 
-      if (onConnect) {
-        await onConnect(datasetId);
-      } else if (useCaseId) {
+      if (useCaseId) {
         const assigned = await GraphQL(assignUseCaseDatasetsDoc, ownerArgs, {
           useCaseId,
           datasetIds: Array.from(new Set([...connectedDatasetIds, datasetId])),
@@ -669,7 +669,7 @@ export function AddDatasetSheet({
       onClose();
     } catch (error: unknown) {
       setFailed(true);
-      toast(getErrorMessage(error, 'Unable to publish the dataset right now.'));
+      toast(errorMessage(error, 'Unable to publish the dataset right now.'));
     } finally {
       setSaving(false);
     }
