@@ -141,14 +141,16 @@ test('a new thumbnail is saved again before Retry publishes', async () => {
   assert.deepEqual(log.slice(6), ['details', 'publish']);
 });
 
-test('a draft is deleted on close only until it is connected', async () => {
-  const refusedConnect = backend();
-  refusedConnect.failOn('connect');
-  await assert.rejects(refusedConnect.save());
-  assert.equal(canDeleteDraft(refusedConnect.session), true);
-
-  const refusedPublish = backend();
-  refusedPublish.failOn('publish');
-  await assert.rejects(refusedPublish.save());
-  assert.equal(canDeleteDraft(refusedPublish.session), false);
+test('closing deletes the draft only while no connection was tried', async () => {
+  for (const [step, deleted] of [
+    ['details', true],
+    ['datasets', true],
+    ['connect', false],
+    ['publish', false],
+  ] as const) {
+    const { failOn, save, session } = backend();
+    failOn(step);
+    await assert.rejects(save());
+    assert.equal(canDeleteDraft(session), deleted, step);
+  }
 });

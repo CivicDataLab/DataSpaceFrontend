@@ -1,16 +1,17 @@
 import { mutationMessage } from '../../../../events/model.ts';
+import { errorMessage } from '../../collaborative-summary.ts';
 import type { FinishedSteps, SaveStep } from './save-steps';
 
 /** What one open drawer has created so far. */
 export interface SaveSession {
   id: string;
   finished: FinishedSteps;
-  /** Publish or connect got no clear answer, so it may have worked. */
-  unsure: boolean;
+  /** It may be public or connected by now, so closing must not delete it. */
+  keep: boolean;
 }
 
 export function newSession(): SaveSession {
-  return { id: '', finished: new Map(), unsure: false };
+  return { id: '', finished: new Map(), keep: false };
 }
 
 interface ResourceCalls<TInput> {
@@ -46,59 +47,54 @@ export function publishFirstSteps<TInput>(
       run: () => calls.update(session.id, input),
     },
     ...beforePublish,
-    { name: 'publish', run: () => calls.publish(session.id) },
-    { name: 'connect', run: () => calls.connect(session.id) },
+    {
+      name: 'publish',
+      run: async () => {
+        try {
+          await calls.publish(session.id);
+        } catch (error: unknown) {
+          if (isLostReply(error)) session.keep = true;
+          throw error;
+        }
+      },
+    },
+    connectStep(session, calls.connect),
   ];
 }
 
-function responseOf(error: unknown) {
-  return typeof error === 'object' && error !== null && 'response' in error
-    ? (error.response as {
-        status?: number;
-        errors?: Array<{ message?: string }>;
-      } | null)
-    : null;
-}
-
-/** No answer from the backend itself: the network or a gateway failed. */
+/** The network, a gateway or a timeout failed, so the backend said nothing. */
 function isLostReply(error: unknown): boolean {
-  const response = responseOf(error);
-  return response ? response.status !== 200 : error instanceof TypeError;
+  if (typeof error === 'object' && error !== null && 'response' in error) {
+    const { errors } = (error.response ?? {}) as {
+      errors?: Array<{ message?: string }>;
+    };
+    return !errors?.[0]?.message?.trim();
+  }
+  return error instanceof TypeError || error instanceof DOMException;
 }
 
-/** Call it when a save fails, so closing knows if the item may be public. */
-export function noteFailure(
+/** Trying to connect is enough to keep the item: a lost call may have worked. */
+export function connectStep(
   session: SaveSession,
-  steps: SaveStep[],
-  error: unknown
-): void {
-  const failed = steps.find(
-    (step) => session.finished.get(step.name) !== (step.input ?? '')
-  )?.name;
-  if ((failed === 'publish' || failed === 'connect') && isLostReply(error)) {
-    session.unsure = true;
-  }
+  connect: (id: string) => Promise<void>
+): SaveStep {
+  return {
+    name: 'connect',
+    run: () => {
+      session.keep = true;
+      return connect(session.id);
+    },
+  };
 }
 
 /** Only a draft that is surely neither public nor connected may be deleted. */
 export function canDeleteDraft(session: SaveSession): boolean {
-  return (
-    session.id !== '' &&
-    !session.unsure &&
-    !session.finished.has('publish') &&
-    !session.finished.has('connect')
-  );
+  return session.id !== '' && !session.keep;
 }
 
-/**
- * The backend's own message. `error.message` of a graphql-request error also
- * holds the whole request and response, so it is never shown.
- */
+/** What the backend said, or the fallback when it did not answer. */
 export function failureMessage(error: unknown, fallback: string): string {
-  if (isLostReply(error)) return fallback;
-  const response = responseOf(error);
-  if (response) return response.errors?.[0]?.message?.trim() || fallback;
-  return (error instanceof Error && error.message.trim()) || fallback;
+  return isLostReply(error) ? fallback : errorMessage(error, fallback);
 }
 
 type Envelope<TData> = Parameters<typeof mutationMessage>[0] & {

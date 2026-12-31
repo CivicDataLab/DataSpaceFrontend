@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { ClientError } from 'graphql-request';
 
 import {
   eventFieldErrors,
@@ -10,7 +11,6 @@ import {
   canDeleteDraft,
   failureMessage,
   newSession,
-  noteFailure,
   publishFirstSteps,
   requireItemId,
   requireSuccess,
@@ -25,12 +25,29 @@ const event: EventDraft = {
   lumaEmbed: 'https://lu.ma/embed/event/evt-1/simple',
 };
 
-/** The shape graphql-request throws when the backend refuses a call. */
-function refusal(message: string, status = 200) {
-  return Object.assign(new Error(`${message}: {"request":{"query":"…"}}`), {
-    response: { status, errors: [{ message }] },
-  });
+/** What the GraphQL client throws when the backend refuses a call. */
+function refusal(message: string) {
+  return new ClientError(
+    {
+      status: 200,
+      data: null,
+      errors: [
+        {
+          message,
+          locations: [{ line: 2, column: 3 }],
+          path: ['publishEvent'],
+        },
+      ] as never,
+    },
+    { query: 'mutation publishEventWizard { … }', variables: { id: 'event-1' } }
+  );
 }
+
+/** What it throws when a gateway answers with a page of its own. */
+const gatewayTimeout = new ClientError(
+  { status: 504, error: '<html>504 Gateway Time-out</html>' },
+  { query: 'mutation publishEventWizard { … }' }
+);
 
 /** Saves the way the drawer does, with calls that can be told to fail. */
 function drawer() {
@@ -53,12 +70,7 @@ function drawer() {
       publish: async (id) => void (await call('publish')(id)),
       connect: async (id) => void (await call('connect')(id)),
     });
-    try {
-      await runSaveSteps(steps, session.finished);
-    } catch (error) {
-      noteFailure(session, steps, error);
-      throw error;
-    }
+    await runSaveSteps(steps, session.finished);
   };
   return { session, log, failures, save };
 }
@@ -152,7 +164,8 @@ test('nothing is deleted when nothing was created', async () => {
 test('a draft is kept when the publish answer was lost', async () => {
   for (const lost of [
     new TypeError('Failed to fetch'),
-    refusal('Gateway Timeout', 504),
+    new DOMException('signal timed out', 'TimeoutError'),
+    gatewayTimeout,
   ]) {
     const { failures, save, session } = drawer();
     failures.publish = lost;
@@ -174,24 +187,32 @@ test('a draft is deleted when only an earlier step lost its answer', async () =>
   assert.equal(canDeleteDraft(session), true);
 });
 
-test('shows the backend message without the request dump', () => {
+test('a refused publish shows what the backend said and nothing else', async () => {
+  const { failures, save } = drawer();
+  const said = 'Cannot publish yet: add a location.';
+  failures.publish = refusal(said);
+  await assert.rejects(save(event), (error: Error) => {
+    assert.match(error.message, /"request":/);
+    assert.equal(failureMessage(error, 'Try again.'), said);
+    return true;
+  });
+  // The way the Collaborative page reports a refused connection.
   assert.equal(
-    failureMessage(refusal('Cannot publish yet: add a title.'), 'Try again.'),
-    'Cannot publish yet: add a title.'
+    failureMessage(new Error('Not in draft status.'), 'Try again.'),
+    'Not in draft status.'
   );
-  assert.equal(
-    failureMessage(new Error('Not connected.'), 'Try again.'),
-    'Not connected.'
-  );
-  assert.equal(
-    failureMessage(new TypeError('Failed to fetch'), 'Try again.'),
-    'Try again.'
-  );
-  assert.equal(
-    failureMessage(refusal('Bad gateway', 502), 'Try again.'),
-    'Try again.'
-  );
-  assert.equal(failureMessage(undefined, 'Try again.'), 'Try again.');
+});
+
+test('without a word from the backend the form shows its own message', () => {
+  for (const error of [
+    gatewayTimeout,
+    refusal(' '),
+    new TypeError('Failed to fetch'),
+    new DOMException('signal timed out', 'TimeoutError'),
+    undefined,
+  ]) {
+    assert.equal(failureMessage(error, 'Try again.'), 'Try again.');
+  }
 });
 
 test('a mutation envelope counts as saved only with success', () => {
