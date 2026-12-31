@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import '../../../../../lib/test-paths.mjs';
+
 import type { CollaborativeRecord } from './collaborative-detail.ts';
 
 process.env.NEXT_PUBLIC_BACKEND_URL = 'https://api.example.org';

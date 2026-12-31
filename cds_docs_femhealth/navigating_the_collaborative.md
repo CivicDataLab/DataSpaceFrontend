@@ -8,9 +8,9 @@ You'll see the collaborative's name, a row of topic tags giving a quick sense of
 
 Three numbers show the scale of the collaborative:
 
-* **Contributors & organisations**
-* **Datasets & use cases**
-* **Publications & events**
+- **Contributors & organisations**
+- **Datasets & use cases**
+- **Publications & events**
 
 Use **Collaborate** to get in touch or visit the collaborative's own website. The share button next to it copies the link or shares the page.
 
@@ -24,22 +24,22 @@ The diagram underneath shows what the collaborative brings together, with a coun
 
 Everything connected to the collaborative is listed here, one section for each kind:
 
-| Section | What you'll find |
-| --- | --- |
-| Use Cases | What's been done with the data |
-| Publications | Reports, policy briefs, toolkits and other documents |
-| Events | Workshops, meetings and other gatherings, with their dates and place |
-| Datasets | The data itself |
-| Organisations and Partners | The partners and supporters behind it |
-| Contributors | The people who work on it |
+| Section                    | What you'll find                                                     |
+| -------------------------- | -------------------------------------------------------------------- |
+| Use Cases                  | What's been done with the data                                       |
+| Publications               | Reports, policy briefs, toolkits and other documents                 |
+| Events                     | Workshops, meetings and other gatherings, with their dates and place |
+| Datasets                   | The data itself                                                      |
+| Organisations and Partners | The partners and supporters behind it                                |
+| Contributors               | The people who work on it                                            |
 
 A section appears only when it has something in it. If you don't see Publications or Events, none are connected yet.
 
 To find something faster:
 
-* **Search** looks through every section at once and shows how many matches each one has.
-* **The buttons under the search box** show one kind at a time. Select **All** to go back.
-* **Sort by** puts the newest items first within a section.
+- **Search** looks through every section at once and shows how many matches each one has.
+- **The buttons under the search box** show one kind at a time. Select **All** to go back.
+- **Sort by** puts the newest items first within a section.
 
 ### Use Cases
 
