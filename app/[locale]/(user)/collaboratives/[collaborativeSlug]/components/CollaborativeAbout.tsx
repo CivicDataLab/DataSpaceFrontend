@@ -244,7 +244,7 @@ function Ecosystem({
           return (
             <li
               key={node.key}
-              className="grid grid-rows-[9.5rem_0.75rem_9.5rem] lg:grid-rows-[10rem_0.75rem_10rem]"
+              className="grid grid-cols-[minmax(0,1fr)] grid-rows-[9.5rem_0.75rem_9.5rem] lg:grid-rows-[10rem_0.75rem_10rem]"
             >
               <div className="flex flex-col items-center justify-end">
                 {iconAbove ? (
