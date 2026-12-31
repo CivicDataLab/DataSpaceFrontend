@@ -22,7 +22,10 @@ function rowsOf(kind: ResourceKind, count: number) {
   );
 }
 
-function search(kind: ResourceKind, more: Partial<KindSearch> = {}): KindSearch {
+function search(
+  kind: ResourceKind,
+  more: Partial<KindSearch> = {}
+): KindSearch {
   return {
     kind,
     rows: [],
@@ -89,10 +92,7 @@ test('groups follow the display order and skip empty kinds', () => {
 
 test('only an unpublished dataset or use case opens its editor', () => {
   const draft = { id: 4, title: 'x', status: 'DRAFT' };
-  assert.equal(
-    editorPath(toResourceRow('dataset', draft)),
-    'dataset/4/edit'
-  );
+  assert.equal(editorPath(toResourceRow('dataset', draft)), 'dataset/4/edit');
   assert.equal(
     editorPath(toResourceRow('usecase', { ...draft, status: 'ARCHIVED' })),
     'usecases/edit/4'
@@ -135,7 +135,10 @@ test('paging stops at the last page', () => {
   const full = { rows: [], received: SEARCH_PAGE_SIZE, total: 45 };
   assert.equal(nextSearchPage([full]), 2);
   assert.equal(nextSearchPage([full, full]), 3);
-  assert.equal(nextSearchPage([full, full, { ...full, received: 5 }]), undefined);
+  assert.equal(
+    nextSearchPage([full, full, { ...full, received: 5 }]),
+    undefined
+  );
   assert.equal(
     nextSearchPage([{ ...full, total: SEARCH_PAGE_SIZE }]),
     undefined
@@ -182,7 +185,10 @@ test('a failed kind is named and does not hide the others', () => {
   const view = searchView(searches, 'all', nothingConnected);
   assert.equal(view.rows.length, 1);
   assert.deepEqual(view.failed, ['event']);
-  assert.deepEqual(searchView(searches, 'dataset', nothingConnected).failed, []);
+  assert.deepEqual(
+    searchView(searches, 'dataset', nothingConnected).failed,
+    []
+  );
 });
 
 test('"no match" needs an answer, and never replaces an error', () => {
