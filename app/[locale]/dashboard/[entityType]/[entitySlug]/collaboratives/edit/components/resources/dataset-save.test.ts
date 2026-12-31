@@ -81,6 +81,26 @@ test('a refused file does not upload the earlier files again', async () => {
   assert.deepEqual(calls, ['upload d1 b.csv', 'connect d1', 'publish d1']);
 });
 
+test('a name changed before Retry is saved again', async () => {
+  const { api, calls, control } = fakeApi();
+  const progress = startDatasetProgress();
+  control.failOn = 'connect d1';
+  await assert.rejects(saveAndPublishDataset(values(), api, progress));
+
+  calls.length = 0;
+  control.failOn = '';
+  await saveAndPublishDataset(
+    { ...values(), title: 'Rainfall 2026' },
+    api,
+    progress
+  );
+  assert.deepEqual(calls, [
+    'title d1 Rainfall 2026',
+    'connect d1',
+    'publish d1',
+  ]);
+});
+
 test('a file taken out after a failure is deleted, and can come back', async () => {
   const { api, calls, control } = fakeApi();
   const progress = startDatasetProgress();
