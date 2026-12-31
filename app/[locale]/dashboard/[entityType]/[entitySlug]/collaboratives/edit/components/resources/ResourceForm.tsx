@@ -74,7 +74,7 @@ export function ResourceForm({
           ref={fieldsRef}
           disabled={saving || locked}
           inert={saving}
-          className="border-0 m-0 flex min-w-0 flex-col gap-4 p-0 disabled:opacity-60"
+          className="border-none m-0 flex min-w-0 flex-col gap-4 p-0 disabled:opacity-60"
         >
           {children}
         </fieldset>

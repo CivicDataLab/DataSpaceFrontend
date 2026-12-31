@@ -148,7 +148,7 @@ export function ResourceSearch({
                       type="button"
                       disabled={busyKey !== null}
                       onClick={() => onConnect(row)}
-                      className="border-0 flex w-full cursor-pointer items-center gap-3 bg-transparent p-3 hover:bg-baseGraySlateSolid2 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primaryBlue disabled:cursor-default"
+                      className="border-none flex w-full cursor-pointer items-center gap-3 bg-transparent p-3 hover:bg-baseGraySlateSolid2 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primaryBlue disabled:cursor-default"
                     >
                       <ResourceTile kind={row.kind} />
                       <ResourceText title={row.title} detail={row.subtitle} />
