@@ -89,8 +89,7 @@ export function toResourceRow(
     key: resourceKey(kind, item.id),
     kind,
     id: String(item.id),
-    title:
-      (item.title ?? item.name)?.trim() || `Untitled ${one.toLowerCase()}`,
+    title: (item.title ?? item.name)?.trim() || `Untitled ${one.toLowerCase()}`,
     subtitle: [
       one,
       firstLabel(item.sectors),
