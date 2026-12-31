@@ -34,10 +34,7 @@ test('runs every step once, in order', async () => {
 test('stops at the step that fails and reports its error', async () => {
   const { calls, step } = recorder('publish');
   await assert.rejects(
-    runSaveSteps(
-      [step('create'), step('publish'), step('connect')],
-      new Map()
-    ),
+    runSaveSteps([step('create'), step('publish'), step('connect')], new Map()),
     /publish failed/
   );
   assert.deepEqual(calls, ['create', 'publish']);
