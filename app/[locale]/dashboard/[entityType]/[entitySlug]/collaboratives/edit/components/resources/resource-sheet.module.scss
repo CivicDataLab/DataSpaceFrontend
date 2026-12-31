@@ -1,0 +1,15 @@
+/* The drawer is wider than any opub-ui Sheet size: 60% of the screen, up to
+   760px, and the whole screen on phones. */
+.sheet {
+  --inlineWidth: min(60vw, 760px) !important;
+  --text-highlight: var(--blue-primary-color);
+
+  border-top-left-radius: 16px;
+  border-bottom-left-radius: 16px;
+
+  @media (max-width: 639px) {
+    --inlineWidth: 100vw !important;
+
+    border-radius: 0;
+  }
+}
