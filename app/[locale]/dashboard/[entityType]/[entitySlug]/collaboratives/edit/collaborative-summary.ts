@@ -35,27 +35,44 @@ export function aboutEditTarget(item: {
   return 'basic-information';
 }
 
-export function contentEditTarget(item: {
+/** Everything a Collaborative can connect. Any one of them makes it complete. */
+export interface CollaborativeContent {
   datasets?: unknown[] | null;
   useCases?: unknown[] | null;
-}) {
-  if ((item.datasets?.length ?? 0) === 0) return 'datasets';
-  return 'use-cases';
+  publications?: unknown[] | null;
+  events?: unknown[] | null;
 }
 
-export function isCollaborativeContentComplete(item: {
-  datasets?: unknown[] | null;
-  useCases?: unknown[] | null;
-}) {
-  return (item.datasets?.length ?? 0) + (item.useCases?.length ?? 0) > 0;
+const CONTENT_NOUNS = [
+  ['datasets', 'dataset'],
+  ['useCases', 'use case'],
+  ['publications', 'publication'],
+  ['events', 'event'],
+] as const;
+
+export function isCollaborativeContentComplete(item: CollaborativeContent) {
+  return CONTENT_NOUNS.some(([field]) => (item[field]?.length ?? 0) > 0);
 }
 
-export function firstIncompleteCollaborativeEditStep(item: {
-  title?: string | null;
-  summary?: string | null;
-  datasets?: unknown[] | null;
-  useCases?: unknown[] | null;
-}): CollaborativeEditStep {
+/** "1 dataset, 2 publications and 1 event connected." Empty kinds are left out. */
+export function connectedContentText(item: CollaborativeContent) {
+  const counts = CONTENT_NOUNS.flatMap(([field, noun]) => {
+    const count = item[field]?.length ?? 0;
+    return count > 0 ? [`${count} ${noun}${count === 1 ? '' : 's'}`] : [];
+  });
+  const last = counts.pop();
+  if (!last) {
+    return 'Add at least one dataset, use case, publication or event to continue.';
+  }
+  return `${counts.length > 0 ? `${counts.join(', ')} and ` : ''}${last} connected.`;
+}
+
+export function firstIncompleteCollaborativeEditStep(
+  item: CollaborativeContent & {
+    title?: string | null;
+    summary?: string | null;
+  }
+): CollaborativeEditStep {
   if (!isCollaborativeAboutComplete(item)) return 'about';
   if (!isCollaborativeContentComplete(item)) return 'content';
   return 'publish';
