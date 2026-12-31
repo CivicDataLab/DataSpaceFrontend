@@ -13,3 +13,10 @@
     border-radius: 0;
   }
 }
+
+/* A form takes the place of the list of choices, which is the same drawer to the
+   person, so it appears without sliding in or fading its backdrop again. */
+.form[data-state='open'],
+[class*='Dialog-module_Overlay']:has(+ .form[data-state='open']) {
+  animation: none !important;
+}
