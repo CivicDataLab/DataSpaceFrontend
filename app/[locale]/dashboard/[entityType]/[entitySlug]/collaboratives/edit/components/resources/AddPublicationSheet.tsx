@@ -28,6 +28,7 @@ import {
   updatePublicationMutation,
 } from '../../../../publications/queries';
 import { FetchUsers } from '../../../../usecases/edit/[id]/contributors/query';
+import { fileProblem } from './file-check';
 import { FileField } from './FileField';
 import {
   isoDate,
@@ -77,6 +78,8 @@ function PublicationForm({
   const { licenses } = useDatasetLicenses();
   const [today] = useState(() => isoDate(new Date()));
   const [file, setFile] = useState<File | null>(null);
+  /** The title taken from the last file, to tell it from a typed one. */
+  const [prefill, setPrefill] = useState('');
   const [form, setForm] = useState<PublicationForm>(() => ({
     ...emptyDetails(),
     publicationDate: today,
@@ -131,14 +134,15 @@ function PublicationForm({
 
   const pickFile = (next: File | null): void => {
     setFile(next);
-    if (!next) return;
-    update({
-      title: prefillTitle(
-        form.title,
-        file ? fileDisplayTitle(file.name) : '',
-        fileDisplayTitle(next.name)
-      ).slice(0, MAX_TITLE),
-    });
+    if (
+      !next ||
+      fileProblem(next, FILE_LIMITS.extensions, FILE_LIMITS.maxMegabytes)
+    ) {
+      return;
+    }
+    const title = fileDisplayTitle(next.name).slice(0, MAX_TITLE);
+    update({ title: prefillTitle(form.title, prefill, title) });
+    setPrefill(title);
   };
 
   const submit = (): void =>
