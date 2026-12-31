@@ -54,7 +54,7 @@ export function ResourceSheet({
         side="right"
         size="wide"
         title={title}
-        className={`flex !h-[100svh] !max-h-[100svh] flex-col !overflow-hidden p-0 ${styles.sheet}`}
+        className={`flex !h-[100svh] !max-h-[100svh] flex-col !overflow-hidden p-0 ${styles.sheet} ${submitLabel ? styles.form : ''}`}
       >
         <div className="flex shrink-0 items-start justify-between gap-4 border-b-1 border-solid border-baseGraySlateSolid6 px-6 py-4">
           <div className="min-w-0">
