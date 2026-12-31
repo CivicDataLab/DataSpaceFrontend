@@ -323,6 +323,7 @@ export const FetchCollaborativeReview = graphql(`
       contactEmail
       status
       slug
+      urlSlug
       contributors {
         id
         fullName
