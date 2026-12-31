@@ -24,12 +24,12 @@ To disconnect an item, select the bin button on its row. The item itself is not 
 
 | Kind | What it needs |
 | --- | --- |
-| Dataset | At least one file (or a file from a public platform), name, description, sector, tags, license |
+| Dataset | At least one file (or a file from a public platform), name, description, sector, tags, access type, license |
 | Publication | One file, title, description, type, sector, geography, contributor, publication date, license |
 | Event | Name, location, start date, end date, Luma embed link |
 | Use case | Thumbnail image, title, content, sector, SDG goal, at least one dataset |
 
-Publication files can be PDF, Word (DOC, DOCX), PowerPoint (PPT, PPTX), OpenDocument (ODT, ODP) or Keynote (KEY), up to 50 MB.
+Publication files can be PDF, Word (DOC, DOCX) or PowerPoint (PPT, PPTX), up to 50 MB.
 
 If saving stops partway, what you entered stays in the form. Select **Retry** to carry on from the step that failed.
 
