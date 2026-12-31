@@ -49,6 +49,7 @@ const dataset = {
   id: 'd1',
   urlSlug: 'health-abc123',
   title: 'Health Indicators',
+  status: 'PUBLISHED',
   modified: '2026-08-05T10:00:00Z',
   downloadCount: 3,
 };
@@ -56,6 +57,7 @@ const useCase = {
   id: 'u1',
   urlSlug: 'maternal-care-abc123',
   title: 'Maternal Care',
+  status: 'PUBLISHED',
   modified: '2026-09-22T10:00:00Z',
 };
 
@@ -85,6 +87,17 @@ test('all four kinds become rows that link to their own pages', () => {
       ['event', 'Budget Meet', '/events/budget-meet-abc123'],
       ['dataset', 'Health Indicators', '/datasets/health-abc123'],
     ]
+  );
+});
+
+test('drafts an owner has connected are left out of the preview', () => {
+  const data = rows({
+    useCases: [useCase, { ...useCase, id: 'u2', status: 'DRAFT' }],
+    datasets: [dataset, { ...dataset, id: 'd2', status: 'DRAFT' }],
+  });
+  assert.deepEqual(
+    [...data.useCases, ...data.datasets].map((row) => row.id),
+    ['use-case-u1', 'dataset-d1']
   );
 });
 

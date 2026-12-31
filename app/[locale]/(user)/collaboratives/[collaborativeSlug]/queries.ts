@@ -21,6 +21,7 @@ export const collaborativeDetailsQuery = graphql(`
       title
       summary
       slug
+      status
       modified
       platformUrl
       contactEmail
@@ -73,6 +74,7 @@ export const collaborativeDetailsQuery = graphql(`
         urlSlug
         title
         summary
+        status
         modified
         isIndividualUsecase
         user {
@@ -105,6 +107,7 @@ export const collaborativeDetailsQuery = graphql(`
         urlSlug
         title
         description
+        status
         modified
         downloadCount
         isIndividualDataset
