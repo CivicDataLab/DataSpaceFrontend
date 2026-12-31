@@ -119,6 +119,9 @@ export function platformDraftFromSource(
 interface PublicPlatformImportProps {
   initialDraft?: PlatformImportDraft;
   onDraftChange?: (draft: PlatformImportDraft) => void;
+  /** Use the imported dataset here. Without it the page goes to its editor. */
+  onImported?: (datasetId: string) => Promise<void>;
+  onBusy?: (busy: boolean) => void;
 }
 
 function importErrorMessage(err: unknown) {
@@ -137,6 +140,8 @@ function importErrorMessage(err: unknown) {
 export function PublicPlatformImport({
   initialDraft,
   onDraftChange,
+  onImported,
+  onBusy,
 }: PublicPlatformImportProps) {
   const { stepShowErrors, setStatus } = useDatasetEditStatus();
   const router = useRouter();
@@ -178,6 +183,7 @@ export function PublicPlatformImport({
         }
 
         toast('Dataset metadata generated from the platform.');
+        if (onImported) return onImported(String(datasetId));
         router.push(
           `/dashboard/${params.entityType}/${params.entitySlug}/dataset/${datasetId}/edit/resources`
         );
@@ -191,6 +197,11 @@ export function PublicPlatformImport({
   );
 
   useSettleSaveStatus(generateMutation.isLoading, setStatus);
+
+  useEffect(() => {
+    onBusy?.(generateMutation.isLoading);
+    return () => onBusy?.(false);
+  }, [generateMutation.isLoading, onBusy]);
 
   useEffect(() => {
     onDraftChange?.({ platform, datasetUrl });
