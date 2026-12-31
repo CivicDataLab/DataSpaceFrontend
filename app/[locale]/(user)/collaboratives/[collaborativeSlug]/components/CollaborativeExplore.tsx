@@ -420,9 +420,8 @@ function ResourceGrid({
 /** Same card props as the listing pages, so cards look identical there and here. */
 function cardProps(row: ResourceRow) {
   // The use case listing shows no description, so neither do these cards.
-  let description = row.description;
-  if (row.kind === 'use-case') description = '';
-  if (row.kind === 'dataset') description = stripMarkdown(row.description);
+  const description =
+    row.kind === 'use-case' ? '' : stripMarkdown(row.description);
 
   const metadata = [];
   if (row.dateLabel) {
