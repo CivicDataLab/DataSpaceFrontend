@@ -1,0 +1,221 @@
+'use client';
+
+// Docs: ../../architecture.md
+import { useEffect, useRef, useState } from 'react';
+import type { CollabDetailsQuery } from '@/gql/generated/graphql';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { SectionCard, Text, toast } from 'opub-ui';
+
+import { GraphQL } from '@/lib/api';
+import { useSettleSaveStatus } from '../../../../provider-flow/edit-status';
+import { AddDatasetSheet } from '../../../../usecases/edit/components/AddDatasetSheet';
+import { errorMessage } from '../../collaborative-summary';
+import { useCollaborativeEditStatus } from '../../context';
+import {
+  CollaborativeLinkMutations,
+  sectorsListQueryDoc,
+  tagsListQueryDoc,
+} from '../../wizard-documents';
+import { AddEventSheet } from './AddEventSheet';
+import { AddPublicationSheet } from './AddPublicationSheet';
+import { AddResourceChooser } from './AddResourceChooser';
+import { AddUseCaseSheet } from './AddUseCaseSheet';
+import { ConnectedResources } from './ConnectedResources';
+import { connectedGroups, KIND_NAMES, type ResourceRow } from './resource-rows';
+import styles from './resources-section.module.scss';
+import { ResourceSearch } from './ResourceSearch';
+import type { ResourceKind } from './types';
+
+type LinkAction = 'connect' | 'remove';
+
+interface ResourcesSectionProps {
+  collaborative: CollabDetailsQuery['collaboratives'][number];
+  /** The owner part of the address, which also names the owner in API calls. */
+  entityType: string;
+  entitySlug: string;
+  /** Loads the Collaborative again. */
+  onChanged: () => Promise<unknown>;
+}
+
+/** Everything connected to a Collaborative: search, add, view and remove. */
+export function ResourcesSection({
+  collaborative,
+  entityType,
+  entitySlug,
+  onChanged,
+}: ResourcesSectionProps): React.ReactElement {
+  const ownerArgs = { [entityType]: entitySlug };
+  const { setStatus } = useCollaborativeEditStatus();
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [drawer, setDrawer] = useState<'choose' | ResourceKind | null>(null);
+  const [drawerSaving, setDrawerSaving] = useState(false);
+  // Counts the items connected from the search box. A new number clears the box.
+  const [searchRound, setSearchRound] = useState(0);
+
+  const sectorsQuery = useQuery(['collaborative_wizard_sectors'], () =>
+    GraphQL(sectorsListQueryDoc, ownerArgs)
+  );
+  // The same key as the dataset editor, which fills the same field.
+  const tagsQuery = useQuery(
+    ['tags_list_query'],
+    () => GraphQL(tagsListQueryDoc, ownerArgs),
+    { enabled: drawer === 'dataset' }
+  );
+
+  const changeLink = async (
+    action: LinkAction,
+    kind: ResourceKind,
+    id: string
+  ): Promise<void> => {
+    const { result } = await GraphQL(
+      CollaborativeLinkMutations[kind][action],
+      ownerArgs,
+      { collaborativeId: String(collaborative.id), id }
+    );
+    if (!('id' in result)) {
+      throw new Error(
+        result.messages[0]?.message ?? 'The change could not be saved.'
+      );
+    }
+  };
+
+  const link = useMutation(
+    ({ action, row }: { action: LinkAction; row: ResourceRow }) =>
+      changeLink(action, row.kind, row.id),
+    {
+      onSuccess: (_data, { action, row }) =>
+        toast(
+          `${KIND_NAMES[row.kind].one} ${
+            action === 'connect' ? 'connected to' : 'removed from'
+          } this Collaborative.`
+        ),
+      onError: (error: unknown) =>
+        toast(errorMessage(error, 'Unable to update the resources right now.')),
+      // After a refusal too: the Collaborative may have been published elsewhere.
+      onSettled: onChanged,
+    }
+  );
+  useSettleSaveStatus(link.isLoading || drawerSaving, setStatus);
+
+  const focusAddButton = (): void =>
+    cardRef.current?.querySelector('button')?.focus();
+
+  // The drawers have no trigger of their own to give the focus back to.
+  const drawerWasOpen = useRef(false);
+  useEffect(() => {
+    if (drawerWasOpen.current && drawer === null) focusAddButton();
+    drawerWasOpen.current = drawer !== null;
+  }, [drawer]);
+
+  // Links change only on a draft; the backend refuses anything else.
+  const editable = collaborative.status === 'DRAFT';
+  const groups = connectedGroups(collaborative);
+  const busyKey = link.isLoading ? (link.variables?.row.key ?? null) : null;
+
+  const sheetProps = (kind: ResourceKind) => ({
+    open: drawer === kind,
+    onClose: () => setDrawer(null),
+    ownerArgs,
+    onConnect: (id: string) => changeLink('connect', kind, id),
+    onAdded: () => void onChanged(),
+    onBusy: setDrawerSaving,
+  });
+
+  return (
+    <div id="resources" ref={cardRef}>
+      <SectionCard
+        className={styles.card}
+        title="Resources"
+        description="Add or connect the datasets, use cases, and other resources associated with this Collaborative."
+        actions={
+          editable
+            ? [
+                {
+                  kind: 'neutral',
+                  content: '+ Add Resource',
+                  accessibilityLabel: 'Add Resource',
+                  onAction: () => setDrawer('choose'),
+                },
+              ]
+            : []
+        }
+      >
+        <div className="flex flex-col gap-5">
+          {editable ? (
+            <ResourceSearch
+              key={searchRound}
+              autoFocus={searchRound > 0}
+              connectedKeys={
+                new Set(
+                  groups.flatMap((group) => group.rows.map((row) => row.key))
+                )
+              }
+              busyKey={busyKey}
+              onConnect={(row) =>
+                link.mutate(
+                  { action: 'connect', row },
+                  { onSuccess: () => setSearchRound((round) => round + 1) }
+                )
+              }
+            />
+          ) : (
+            <Text as="p" color="subdued">
+              Resources can be changed only while this Collaborative is a draft.
+              Unpublish it first.
+            </Text>
+          )}
+          <ConnectedResources
+            groups={groups}
+            editable={editable}
+            busyKey={busyKey}
+            dashboardPath={`/dashboard/${entityType}/${entitySlug}`}
+            onRemove={(row) =>
+              link.mutate(
+                { action: 'remove', row },
+                { onSettled: focusAddButton }
+              )
+            }
+          />
+        </div>
+      </SectionCard>
+
+      {/* Removed at once when a kind is chosen, so its form takes the same place
+          without one drawer sliding over the other. */}
+      {drawer === null || drawer === 'choose' ? (
+        <AddResourceChooser
+          open={drawer === 'choose'}
+          onClose={() => setDrawer(null)}
+          onChoose={setDrawer}
+        />
+      ) : null}
+      <AddDatasetSheet
+        {...sheetProps('dataset')}
+        publishOnSave
+        sectors={
+          sectorsQuery.data?.sectors?.map((sector) => ({
+            label: sector.name,
+            value: String(sector.id),
+          })) ?? []
+        }
+        tags={
+          // Tags are saved by their text, so the text is the value too.
+          tagsQuery.data?.tags?.map(({ value }) => ({ label: value, value })) ??
+          []
+        }
+        connectedDatasetIds={[]}
+        intro="Create a dataset and connect it to this Collaborative. Saving publishes it publicly."
+        descriptionPlaceholder="Briefly describe what this dataset contains and how it relates to this Collaborative."
+        successMessage="Dataset published and added to this Collaborative"
+      />
+      <AddPublicationSheet {...sheetProps('publication')} />
+      <AddEventSheet {...sheetProps('event')} />
+      <AddUseCaseSheet
+        {...sheetProps('usecase')}
+        datasets={(collaborative.datasets ?? []).map((dataset) => ({
+          label: dataset.title,
+          value: dataset.id,
+        }))}
+      />
+    </div>
+  );
+}
