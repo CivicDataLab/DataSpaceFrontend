@@ -880,6 +880,8 @@ export function AddDatasetSheet({
               }
             />
             <Combobox
+              // The list is read once, so a new one needs a new field.
+              key={`sectors-${sectors.length}`}
               variant="bright"
               displaySelected
               name="sectors"

@@ -83,18 +83,19 @@ Create something new without leaving the Collaborative.
 ### Flow (English)
 1. The drawer lists four choices.
 2. Choosing one removes the list and opens that form in the same place, with no second slide or fade.
-3. The form creates, connects and publishes. The card is loaded again once the item is connected.
+3. The dataset and use case forms create, connect and then publish. The publication and event forms publish before they connect, because only a published one can be connected. The card is loaded again once the item is connected.
 4. On close the focus returns to Add Resource. The drawer cannot close while a save runs.
 
 ### Helpers
 - `ResourceSheet`: the drawer shell. Escape closes an open menu inside it before the drawer.
 - `runSaveSteps`: runs named steps in order and skips the finished ones on Retry.
+- `resource-save.ts`, `publication-form.ts`, `usecase-form.ts`: the call order, draft clean-up and required fields of the publication, event and use case forms.
 
 ### Data model, Indexing & performance, Security, SDK impact
 Same as the Resources card. Each form uses the create mutations its own editor uses.
 
 ### Tests
-- Layer 2: `save-steps.test.ts`.
+- Layer 2: `save-steps.test.ts`, `resource-save.test.ts`, `publication-form.test.ts`, `usecase-form.test.ts`. The public page rows are in `collaborative-detail.test.ts`.
 - Layer 6: open and close with the keyboard, and create one item of each kind.
 - Other layers: n/a, as for the card.
 
