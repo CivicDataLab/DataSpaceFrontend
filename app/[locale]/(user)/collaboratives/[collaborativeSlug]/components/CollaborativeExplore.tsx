@@ -23,7 +23,12 @@ import {
 import { MemberTicker, shouldScroll, type MemberKind } from './MemberTicker';
 
 type SectionKey =
-  'use-cases' | 'publications' | 'datasets' | 'organisations' | 'people';
+  | 'use-cases'
+  | 'publications'
+  | 'events'
+  | 'datasets'
+  | 'organisations'
+  | 'people';
 
 type Filter = 'all' | SectionKey;
 
@@ -31,6 +36,7 @@ const FILTERS: Array<{ value: Filter; label: string }> = [
   { value: 'all', label: 'All' },
   { value: 'use-cases', label: 'Use Cases' },
   { value: 'publications', label: 'Publications' },
+  { value: 'events', label: 'Events' },
   { value: 'datasets', label: 'Datasets' },
   { value: 'organisations', label: 'Organisations and Partners' },
   { value: 'people', label: 'Contributors' },
@@ -42,6 +48,7 @@ const EMPTY_STATE =
 const NOUNS: Record<SectionKey, [string, string]> = {
   'use-cases': ['use case', 'use cases'],
   publications: ['publication', 'publications'],
+  events: ['event', 'events'],
   datasets: ['dataset', 'datasets'],
   organisations: ['organisation or partner', 'organisations or partners'],
   people: ['contributor', 'contributors'],
@@ -67,6 +74,7 @@ export function CollaborativeExplore({
       publications: data.publications.filter((row) =>
         matchesWords(row.searchText, words)
       ),
+      events: data.events.filter((row) => matchesWords(row.searchText, words)),
       datasets: data.datasets.filter((row) =>
         matchesWords(row.searchText, words)
       ),
@@ -80,6 +88,7 @@ export function CollaborativeExplore({
   const totals: Record<SectionKey, number> = {
     'use-cases': data.useCases.length,
     publications: data.publications.length,
+    events: data.events.length,
     datasets: data.datasets.length,
     organisations: data.organisations.length,
     people: data.people.length,
@@ -115,7 +124,7 @@ export function CollaborativeExplore({
         <SearchInput
           label="Search everything in this collaborative"
           name="collaborative-search"
-          placeholder="Search use cases, publications, datasets, organisations, partners, contributors…"
+          placeholder="Search use cases, publications, events, datasets, organisations, partners, contributors…"
           onChange={setQuery}
           onClear={() => setQuery('')}
         />
@@ -190,6 +199,25 @@ export function CollaborativeExplore({
               step={8}
               moreLabel="Load more publications"
               empty={noMatch('publications')}
+            />
+          </Subsection>
+        ) : null}
+        {shown('events') ? (
+          <Subsection
+            id="events"
+            title="Events"
+            count={countLabel('events')}
+            description="Workshops, meetings and other gatherings from this collaborative."
+          >
+            <ResourceGrid
+              kind="event"
+              rows={matches.events}
+              noun={NOUNS.events}
+              recentLabel="Latest first"
+              initial={8}
+              step={8}
+              moreLabel="Load more events"
+              empty={noMatch('events')}
             />
           </Subsection>
         ) : null}
@@ -476,7 +504,7 @@ function cardProps(row: ResourceRow) {
     variation: 'collapsed' as const,
     iconColor: 'warning' as const,
     href: row.href,
-    // Listings show "View" on use case and publication cards, not on datasets.
+    // Listings show "View" on every card except datasets.
     withViewButton: row.kind !== 'dataset',
   };
 }
