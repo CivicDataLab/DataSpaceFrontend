@@ -33,7 +33,7 @@ type CollaborativeHeroProps = {
   counts: {
     peopleAndOrganisations: number;
     datasetsAndUseCases: number;
-    publications: number;
+    publicationsAndEvents: number;
   };
 };
 
@@ -177,8 +177,8 @@ export function CollaborativeHero({
               <StatTile
                 icon={IconBook}
                 tone="bg-[#f3e8d0] text-[#eda100]"
-                total={counts.publications}
-                label={['Publications']}
+                total={counts.publicationsAndEvents}
+                label={['Publications', '& events']}
               />
             </div>
             <div className="relative min-h-[18rem] flex-1 overflow-hidden rounded-[16px] border-[0.8px] border-solid border-[#e5e5e5] bg-[#f5f5f5] max-sm:aspect-[4/3.9] sm:max-xl:aspect-[16/9.1] xl:min-h-[30rem]">
