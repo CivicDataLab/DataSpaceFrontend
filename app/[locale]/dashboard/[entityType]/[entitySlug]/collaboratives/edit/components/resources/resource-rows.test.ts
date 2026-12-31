@@ -108,6 +108,7 @@ test('the search text is escaped in the address', () => {
   const params = new URLSearchParams(searchParams('a&b=c #1', 2).slice(1));
   assert.equal(params.get('query'), 'a&b=c #1');
   assert.equal(params.get('page'), '2');
+  assert.equal(params.get('sort'), 'relevance');
   assert.equal(params.get('size'), String(SEARCH_PAGE_SIZE));
   assert.equal(params.get('b'), null);
 });
