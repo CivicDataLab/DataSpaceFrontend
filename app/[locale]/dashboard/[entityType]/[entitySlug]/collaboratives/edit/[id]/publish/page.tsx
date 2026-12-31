@@ -8,7 +8,7 @@ import { Button, Spinner, Text, toast } from 'opub-ui';
 import { GraphQL } from '@/lib/api';
 import {
   aboutEditTarget,
-  contentEditTarget,
+  connectedContentText,
   errorMessage,
   isCollaborativeAboutComplete,
   isCollaborativeContentComplete,
@@ -143,11 +143,7 @@ export default function PublishPage() {
         }`
       : 'No people or organisations added yet.';
 
-  const datasetCount = collaborative?.datasets?.length ?? 0;
-  const useCaseCount = collaborative?.useCases?.length ?? 0;
-  const contentDetail = contentOk
-    ? `${datasetCount} dataset${datasetCount === 1 ? '' : 's'} and ${useCaseCount} use case${useCaseCount === 1 ? '' : 's'} connected.`
-    : 'Add at least one dataset or use case to continue.';
+  const contentDetail = connectedContentText(collaborative ?? {});
 
   return (
     <div className="flex flex-col gap-6 px-6">
@@ -190,10 +186,7 @@ export default function PublishPage() {
           onEdit={
             contentOk
               ? undefined
-              : () =>
-                  router.push(
-                    `${stepBase}/content#${contentEditTarget(collaborative ?? {})}`
-                  )
+              : () => router.push(`${stepBase}/content#resources`)
           }
         />
       </div>
