@@ -216,10 +216,9 @@ export function ResourcesSection({
       <AddEventSheet {...sheetProps('event')} />
       <AddUseCaseSheet
         {...sheetProps('usecase')}
-        datasets={(collaborative.datasets ?? []).map((dataset) => ({
-          label: dataset.title,
-          value: dataset.id,
-        }))}
+        datasets={(collaborative.datasets ?? [])
+          .filter((dataset) => dataset.status === 'PUBLISHED')
+          .map((dataset) => ({ label: dataset.title, value: dataset.id }))}
       />
     </div>
   );
