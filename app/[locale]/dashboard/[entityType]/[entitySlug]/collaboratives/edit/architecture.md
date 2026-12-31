@@ -46,7 +46,7 @@ Decisions:
 ### Helpers
 All are feature-scoped (tier 2).
 - `components/resources/resource-rows.ts`: turns any item into a row, groups connected items, builds the search address, reads a result page (throws on an answer that is not one), and decides what the list shows.
-- `collaborative-summary.ts`: says whether the Content step is complete and writes the Review text.
+- `collaborative-summary.ts`: says whether the Content step is complete and writes the Review text. Its `errorMessage` shows only what the server said, because the GraphQL client adds the whole request to its own message.
 - `ResourceSearch`, `ConnectedResources`, `ResourceTile`: display only.
 
 ### Data model
