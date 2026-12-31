@@ -3,7 +3,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Button, Text } from 'opub-ui';
 
-import { AfterOpening, useFieldMenus } from './field-menus';
 import { ResourceSheet } from './ResourceSheet';
 import type { ResourceSave } from './use-resource-save';
 
@@ -35,8 +34,6 @@ export function ResourceForm({
   const { attempts, saving, locked, error } = save;
   const fieldsRef = useRef<HTMLFieldSetElement>(null);
   const alertRef = useRef<HTMLDivElement>(null);
-
-  useFieldMenus(open);
 
   useEffect(() => {
     if (attempts === 0) return;
@@ -79,7 +76,7 @@ export function ResourceForm({
           inert={saving}
           className="border-0 m-0 flex min-w-0 flex-col gap-4 p-0 disabled:opacity-60"
         >
-          <AfterOpening>{children}</AfterOpening>
+          {children}
         </fieldset>
         {error ? (
           <div

@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { IconX } from '@tabler/icons-react';
 import { Button, IconButton, Sheet, Text } from 'opub-ui';
 
+import { AfterOpening, useFieldMenus } from './field-menus';
 import styles from './resource-sheet.module.scss';
 
 /** A Select or Combobox menu that is open handles Escape and outside clicks. */
@@ -39,6 +40,8 @@ export function ResourceSheet({
   onSubmit,
   children,
 }: ResourceSheetProps): React.ReactElement {
+  useFieldMenus(open);
+
   const close = (): void => {
     if (!busy) onClose();
   };
@@ -75,7 +78,7 @@ export function ResourceSheet({
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5">
-          {children}
+          <AfterOpening>{children}</AfterOpening>
         </div>
 
         {submitLabel ? (
