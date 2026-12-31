@@ -158,6 +158,27 @@ export const collaborativeDetailsQuery = graphql(`
           name
         }
       }
+      events {
+        id
+        urlSlug
+        name
+        location
+        startDate
+        endDate
+        isIndividualEvent
+        user {
+          fullName
+          profilePicture {
+            url
+          }
+        }
+        organization {
+          name
+          logo {
+            url
+          }
+        }
+      }
     }
   }
 `);

@@ -1,10 +1,12 @@
 /**
  * Turns one published collaborative into what the public page shows: the
  * hero counts and SDG goals, the facts under "About", and plain rows for the
- * use cases, publications, datasets, organisations, and people it connects.
+ * use cases, publications, events, datasets, organisations, and people it
+ * connects.
  * Rows stay plain data so the server can hand them to the client explorer.
  */
 
+import { formatEventRange } from '@/app/[locale]/(user)/events/format';
 import { getUseCaseSummaryExcerpt } from '@/app/[locale]/dashboard/[entityType]/[entitySlug]/usecases/edit/content-document';
 import type { PublicCollaborativeDetailsQuery } from '@/gql/generated/graphql';
 
@@ -24,9 +26,9 @@ export type CollaborativeRecord = NonNullable<
   PublicCollaborativeDetailsQuery['collaborativeBySlug']
 >;
 
-export type ResourceKind = 'use-case' | 'publication' | 'dataset';
+export type ResourceKind = 'use-case' | 'publication' | 'event' | 'dataset';
 
-/** One use case, publication, or dataset card in the explorer. */
+/** One use case, publication, event, or dataset card in the explorer. */
 export type ResourceRow = {
   id: string;
   kind: ResourceKind;
@@ -59,6 +61,7 @@ export type MemberRow = {
 export type CollaborativeExploreData = {
   useCases: ResourceRow[];
   publications: ResourceRow[];
+  events: ResourceRow[];
   datasets: ResourceRow[];
   organisations: MemberRow[];
   people: MemberRow[];
@@ -80,6 +83,7 @@ export function collaborativeExploreData(
     publications: withBase(
       (collaborative.publications ?? []).map(publicationRow)
     ),
+    events: withBase((collaborative.events ?? []).map(eventRow)),
     datasets: withBase((collaborative.datasets ?? []).map(datasetRow)),
     organisations: withBase(organisationRows(collaborative)),
     people: withBase(peopleRows(collaborative)),
@@ -176,6 +180,29 @@ function publicationRow(
       publication.organization
     ),
     searchText: searchable(title, description, geography, sector, typeLabel),
+  };
+}
+
+function eventRow(
+  event: NonNullable<CollaborativeRecord['events']>[number]
+): ResourceRow {
+  const title = event.name.trim() || 'Untitled event';
+  const location = event.location.trim();
+  return {
+    id: `event-${event.id}`,
+    kind: 'event',
+    title,
+    // Beside the date, a long address would cut the date short.
+    description: location,
+    href: publicHref('events', event.urlSlug, event.id),
+    imageSrc: null,
+    sortDate: event.startDate ?? null,
+    dateLabel: formatEventRange(event.startDate, event.endDate),
+    geography: null,
+    sector: null,
+    downloadCount: 0,
+    ...publisherOf(event.isIndividualEvent, event.user, event.organization),
+    searchText: searchable(title, location),
   };
 }
 
