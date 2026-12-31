@@ -1,0 +1,27 @@
+/* SectionCard draws its header buttons slim. The design has a 36px button that
+   goes below the text on phones. */
+.card {
+  [class*='SectionCard-module_Actions'] button {
+    height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--base-gray-slate-solid-6);
+    border-radius: 8px;
+    background-color: var(--surface-default);
+    font-size: 14px;
+    font-weight: 500;
+
+    &:hover {
+      background-color: var(--base-gray-slate-solid-2);
+    }
+  }
+
+  @media (max-width: 639px) {
+    [class*='SectionCard-module_Header'] {
+      flex-wrap: wrap;
+    }
+
+    [class*='SectionCard-module_Start'] {
+      flex-basis: 100%;
+    }
+  }
+}

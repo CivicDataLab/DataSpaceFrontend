@@ -221,20 +221,6 @@ export const FetchCollaborativeDatasets = graphql(`
   }
 `);
 
-export const AssignCollaborativeDatasets = graphql(`
-  mutation assignCollaborativeDatasets($collaborativeId: String!, $datasetIds: [UUID!]!) {
-    updateCollaborativeDatasets(collaborativeId: $collaborativeId, datasetIds: $datasetIds) {
-      ... on TypeCollaborative {
-        id
-        datasets {
-          id
-          title
-        }
-      }
-    }
-  }
-`);
-
 export const FetchCollaborativeUseCases = graphql(`
   query CollaborativeUseCaseDetails($filters: CollaborativeFilter) {
     collaboratives(filters: $filters) {
@@ -247,20 +233,6 @@ export const FetchCollaborativeUseCases = graphql(`
         modified
         sectors {
           name
-        }
-      }
-    }
-  }
-`);
-
-export const AssignCollaborativeUseCases = graphql(`
-  mutation assignCollaborativeUseCases($collaborativeId: String!, $useCaseIds: [String!]!) {
-    updateCollaborativeUseCases(collaborativeId: $collaborativeId, useCaseIds: $useCaseIds) {
-      ... on TypeCollaborative {
-        id
-        useCases {
-          id
-          title
         }
       }
     }
@@ -308,23 +280,45 @@ export const FetchCollaborativeReview = graphql(`
         url
       }
       datasets {
-        title
         id
-        description
+        title
+        urlSlug
         status
         sectors {
           name
         }
-        modified
+        geographies {
+          name
+        }
       }
       useCases {
-        title
         id
-        slug
+        title
+        urlSlug
+        status
         sectors {
           name
         }
-        modified
+        geographies {
+          name
+        }
+      }
+      publications {
+        id
+        title
+        urlSlug
+        sectors {
+          name
+        }
+        geographies {
+          name
+        }
+      }
+      events {
+        id
+        name
+        urlSlug
+        location
       }
       contactEmail
       status
@@ -368,3 +362,151 @@ export const publishCollaborativeMutation = graphql(`
   }
 `);
 
+// Every link mutation answers under the name `result`, so one function can run any
+// of them. One item changes at a time: these never replace the whole list.
+export const CollaborativeLinkMutations = {
+  dataset: {
+    connect: graphql(`
+      mutation connectCollaborativeDataset($collaborativeId: String!, $id: UUID!) {
+        result: addDatasetToCollaborative(
+          collaborativeId: $collaborativeId
+          datasetId: $id
+        ) {
+          ... on TypeCollaborative {
+            id
+          }
+          ... on OperationInfo {
+            messages {
+              message
+            }
+          }
+        }
+      }
+    `),
+    remove: graphql(`
+      mutation disconnectCollaborativeDataset($collaborativeId: String!, $id: UUID!) {
+        result: removeDatasetFromCollaborative(
+          collaborativeId: $collaborativeId
+          datasetId: $id
+        ) {
+          ... on TypeCollaborative {
+            id
+          }
+          ... on OperationInfo {
+            messages {
+              message
+            }
+          }
+        }
+      }
+    `),
+  },
+  usecase: {
+    connect: graphql(`
+      mutation connectCollaborativeUseCase($collaborativeId: String!, $id: String!) {
+        result: addUsecaseToCollaborative(
+          collaborativeId: $collaborativeId
+          usecaseId: $id
+        ) {
+          ... on TypeCollaborative {
+            id
+          }
+          ... on OperationInfo {
+            messages {
+              message
+            }
+          }
+        }
+      }
+    `),
+    remove: graphql(`
+      mutation disconnectCollaborativeUseCase($collaborativeId: String!, $id: String!) {
+        result: removeUsecaseFromCollaborative(
+          collaborativeId: $collaborativeId
+          usecaseId: $id
+        ) {
+          ... on TypeCollaborative {
+            id
+          }
+          ... on OperationInfo {
+            messages {
+              message
+            }
+          }
+        }
+      }
+    `),
+  },
+  publication: {
+    connect: graphql(`
+      mutation connectCollaborativePublication($collaborativeId: String!, $id: UUID!) {
+        result: addPublicationToCollaborative(
+          collaborativeId: $collaborativeId
+          publicationId: $id
+        ) {
+          ... on TypeCollaborative {
+            id
+          }
+          ... on OperationInfo {
+            messages {
+              message
+            }
+          }
+        }
+      }
+    `),
+    remove: graphql(`
+      mutation disconnectCollaborativePublication($collaborativeId: String!, $id: UUID!) {
+        result: removePublicationFromCollaborative(
+          collaborativeId: $collaborativeId
+          publicationId: $id
+        ) {
+          ... on TypeCollaborative {
+            id
+          }
+          ... on OperationInfo {
+            messages {
+              message
+            }
+          }
+        }
+      }
+    `),
+  },
+  event: {
+    connect: graphql(`
+      mutation connectCollaborativeEvent($collaborativeId: String!, $id: UUID!) {
+        result: addEventToCollaborative(
+          collaborativeId: $collaborativeId
+          eventId: $id
+        ) {
+          ... on TypeCollaborative {
+            id
+          }
+          ... on OperationInfo {
+            messages {
+              message
+            }
+          }
+        }
+      }
+    `),
+    remove: graphql(`
+      mutation disconnectCollaborativeEvent($collaborativeId: String!, $id: UUID!) {
+        result: removeEventFromCollaborative(
+          collaborativeId: $collaborativeId
+          eventId: $id
+        ) {
+          ... on TypeCollaborative {
+            id
+          }
+          ... on OperationInfo {
+            messages {
+              message
+            }
+          }
+        }
+      }
+    `),
+  },
+};
