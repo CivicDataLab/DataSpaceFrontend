@@ -131,7 +131,7 @@ export const eventEditorQuery = operation<
 
 export const createEventMutation = operation<
   { createEvent: MutationPayload<{ id: string }> },
-  { input: Record<string, never> }
+  { input: Partial<EventInput> }
 >(`
   mutation createEventWizard($input: CreateEventInput!) {
     createEvent(input: $input) {
