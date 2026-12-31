@@ -111,7 +111,7 @@ export default function PublishPage() {
   const peopleCount = contributorCount + partnerCount + supporterCount;
   const ready = aboutOk && contentOk;
   const published = collaborative?.status === 'PUBLISHED';
-  const previewHref = `/collaboratives/${collaborative?.slug || params.id}`;
+  const previewHref = `/collaboratives/${collaborative?.urlSlug ?? params.id}`;
 
   const aboutDetail = aboutOk
     ? 'Name, description, sectors, and SDG goals added.'
