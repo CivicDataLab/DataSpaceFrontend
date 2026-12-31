@@ -6,7 +6,7 @@ import { useStepperStep } from 'opub-ui';
 
 // Moves focus to the field of the first error message, so keyboard and
 // screen reader users land on it; focus also brings it into view.
-function focusFirstError(container: HTMLElement | null | undefined) {
+export function focusFirstError(container: HTMLElement | null | undefined) {
   const firstError = container?.querySelector<HTMLElement>('[id$="-error"]');
   if (!firstError) return;
   const field =
