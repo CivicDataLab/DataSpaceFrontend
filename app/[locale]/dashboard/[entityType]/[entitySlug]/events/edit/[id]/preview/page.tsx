@@ -131,12 +131,13 @@ export default function EventPreviewPage() {
       await queryClient.invalidateQueries({
         queryKey: ['event_editor', params.id],
       });
+      setStatus('success');
       toast('Event published');
     } catch (error) {
+      setStatus('unsaved');
       toast(errorText(error, 'Could not publish the event.'));
     } finally {
       setPublishing(false);
-      setStatus('success');
     }
   };
 
