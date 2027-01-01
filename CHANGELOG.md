@@ -7,6 +7,7 @@
 * In an organisation, only admins and owners publish and unpublish. Editors select **Submit for review**, can withdraw, and see the admin's note when a submission is sent back.
 * Admins get a **Reviews** page, and **Approve & publish** / **Send back** on each item's publish step.
 * Listings show **In review** and **Changes requested**.
+* Editors can **Request unpublish** with a reason; admins **Approve unpublish** or **Decline**.
 
 ### Bug Fixes
 
