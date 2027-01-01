@@ -220,6 +220,11 @@ export default function PublishPage() {
           noun="Collaborative"
           published={published}
           ready={ready}
+          onApproved={() =>
+            router.push(
+              `/dashboard/${params.entityType}/${params.entitySlug}/collaboratives`
+            )
+          }
           onChanged={reviewQuery.refetch}
           buttonClassName="w-1/3 min-w-fit rounded-2 bg-[var(--primary)] py-2 hover:bg-[#0b2540]"
         >

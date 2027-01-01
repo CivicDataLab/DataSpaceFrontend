@@ -41,6 +41,8 @@ interface PublishControlProps {
   before?: () => Promise<unknown>;
   /** Loads the item again after its review or status changed. */
   onChanged: () => unknown;
+  /** Where the page goes after its own Publish, if it leaves; approval follows. */
+  onApproved?: () => unknown;
   /** For pages whose Publish button has its own look, so these match it. */
   buttonClassName?: string;
   /** The page's own Publish button, shown to those who may publish. */
@@ -59,6 +61,7 @@ export function PublishControl({
   ready,
   before,
   onChanged,
+  onApproved,
   buttonClassName,
   children,
 }: PublishControlProps) {
@@ -96,7 +99,13 @@ export function PublishControl({
       await before?.();
       return GraphQL(approveReviewMutation, headers, { reviewId });
     },
-    handlers('Approved and published', `Could not publish this ${noun}.`)
+    {
+      ...handlers('Approved and published', `Could not publish this ${noun}.`),
+      onSuccess: () => {
+        toast('Approved and published');
+        onApproved?.();
+      },
+    }
   );
   const withdraw = useWithdrawReview(onChanged);
 
