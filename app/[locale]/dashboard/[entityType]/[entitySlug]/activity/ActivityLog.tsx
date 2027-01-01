@@ -7,6 +7,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   Button,
   DataTable,
+  Icon,
   toast,
   type FilterField,
   type TablePaginationState,
@@ -130,8 +131,8 @@ export default function ActivityLog({ memberId }: { memberId?: string }) {
     <div className="flex flex-col gap-3">
       <div className="flex justify-end">
         <Button
-          kind="secondary"
-          icon={<IconDownload size={16} />}
+          kind="neutral"
+          icon={<Icon source={IconDownload} />}
           loading={download.isLoading}
           disabled={download.isLoading}
           onClick={() => download.mutate()}
