@@ -5,6 +5,8 @@ import { ClientError, request } from 'graphql-request';
 import { getServerSession, type Session } from 'next-auth';
 import { getSession } from 'next-auth/react';
 
+import { withServerMessage } from './graphql-error';
+
 function assertGraphqlDocument(document: unknown) {
   if (typeof document === 'string' && document.trim()) return;
   if (
@@ -53,7 +55,9 @@ export async function GraphQL<TResult, TVariables>(
       ...variables,
     },
     headers
-  );
+  ).catch((error: unknown) => {
+    throw withServerMessage(error);
+  });
   return data;
 }
 
@@ -79,7 +83,9 @@ export async function GraphQLClient<TResult, TVariables>(
       ...variables,
     },
     headers
-  );
+  ).catch((error: unknown) => {
+    throw withServerMessage(error);
+  });
   return data;
 }
 
@@ -98,7 +104,9 @@ export async function GraphQLPublic<TResult, TVariables>(
       ...variables,
     },
     entityHeaders
-  );
+  ).catch((error: unknown) => {
+    throw withServerMessage(error);
+  });
   return data;
 }
 
