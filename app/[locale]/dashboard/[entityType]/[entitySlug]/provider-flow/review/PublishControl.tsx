@@ -14,6 +14,7 @@ import {
   sendBackReviewMutation,
   submitForReviewMutation,
 } from './queries';
+import { ReviewChanges } from './ReviewChanges';
 import { reviewBadge, type ReviewItemType } from './review-state';
 import {
   refreshReviews,
@@ -249,6 +250,7 @@ export function PublishControl({
           Submitted by {review.submittedByName} on{' '}
           {formatDate(review.submittedAt)}.
         </Text>
+        <ReviewChanges reviewId={review.id} />
         <div className="flex flex-wrap justify-center gap-3">
           <Button
             kind="secondary"

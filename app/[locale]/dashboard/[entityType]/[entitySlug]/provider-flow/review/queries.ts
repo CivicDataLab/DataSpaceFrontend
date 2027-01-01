@@ -124,3 +124,24 @@ export const requestUnpublishMutation = operation<
     requestUnpublish(itemType: $itemType, itemId: $itemId, note: $note) {${REVIEW_FIELDS}}
   }
 `);
+
+export const reviewChangesQuery = operation<
+  {
+    reviewChanges: {
+      baselineAt: string | null;
+      changes: { label: string; before: string; after: string }[];
+    };
+  },
+  { reviewId: string }
+>(`
+  query reviewChanges($reviewId: ID!) {
+    reviewChanges(reviewId: $reviewId) {
+      baselineAt
+      changes {
+        label
+        before
+        after
+      }
+    }
+  }
+`);
