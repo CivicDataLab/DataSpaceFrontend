@@ -183,7 +183,7 @@ Desktop (1440 px):
 - [ ] Typing shows the chips, then the results. The chosen chip is blue with white text.
 - [ ] Loading, no match, and one failed kind each look right in the list.
 - [ ] Groups are in the order Datasets, Use Cases, Publications, Events. A draft has a Draft badge.
-- [ ] The drawer is 60% wide, at most 760 px, with round left corners. Choosing a kind does not flash.
+- [ ] The drawer is half the screen from 1280 px, at most 760 px (560 px from 1024, 60% from 768, 448 px from 640), with round left corners. Choosing a kind does not flash.
 - [ ] A published Collaborative has no Add Resource, search or bin.
 
 Phone (390 px):
