@@ -7,7 +7,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, SectionCard, Text, toast } from 'opub-ui';
 
 import { GraphQL } from '@/lib/api';
-import { createEventMutation } from '../../../../events/queries';
 import { useSettleSaveStatus } from '../../../../provider-flow/edit-status';
 import { useListingReviews } from '../../../../provider-flow/review/use-listing-reviews';
 import {
@@ -24,18 +23,17 @@ import {
   sectorsListQueryDoc,
   tagsListQueryDoc,
 } from '../../wizard-documents';
+import { AddEventSheet } from './AddEventSheet';
 import { AddPublicationSheet } from './AddPublicationSheet';
 import { AddResourceChooser } from './AddResourceChooser';
 import { AddUseCaseSheet } from './AddUseCaseSheet';
 import { ConnectedResources } from './ConnectedResources';
-import { FlowDrawer } from './FlowDrawer';
 import {
   connectedGroups,
   KIND_NAMES,
   withReviewBadges,
   type ResourceRow,
 } from './resource-rows';
-import { requireItemId, requireSuccess } from './resource-save';
 import styles from './resources-section.module.scss';
 import { ResourceSearch } from './ResourceSearch';
 import type { ResourceKind } from './types';
@@ -110,23 +108,6 @@ export function ResourcesSection({
       onSettled: onChanged,
     }
   );
-  // An event is made first, then edited in its own pages inside the drawer.
-  const newEvent = useMutation(
-    async () => {
-      const { createEvent } = await GraphQL(createEventMutation, ownerArgs, {
-        input: {},
-      });
-      const failed = 'Could not create the event.';
-      return requireItemId(requireSuccess(createEvent, failed), failed);
-    },
-    {
-      onError: (error: unknown) => {
-        toast(errorMessage(error, 'Could not create the event.'));
-        setDrawer(null);
-      },
-    }
-  );
-
   useSettleSaveStatus(link.isLoading || drawerSaving, setStatus, link.isError);
 
   const focusAddButton = (): void =>
@@ -159,28 +140,6 @@ export function ResourcesSection({
   const afterAdd = (): void => {
     void refreshReviews(queryClient);
     void onChanged();
-  };
-
-  const choose = (kind: ResourceKind): void => {
-    setDrawer(kind);
-    if (kind === 'event') newEvent.mutate();
-  };
-
-  // Linked once, when the editor is left: a draft, in review or published.
-  const closeEvent = async (): Promise<void> => {
-    const id = newEvent.data;
-    setDrawer(null);
-    newEvent.reset();
-    if (!id) return;
-    try {
-      await changeLink('connect', 'event', id);
-      toast('Event connected to this Collaborative.');
-    } catch (error: unknown) {
-      toast(
-        `The event was saved but not connected. ${errorMessage(error, 'Connect it from the search box.')}`
-      );
-    }
-    afterAdd();
   };
 
   const sheetProps = (kind: ResourceKind) => ({
@@ -272,7 +231,7 @@ export function ResourcesSection({
         <AddResourceChooser
           open={drawer === 'choose'}
           onClose={() => setDrawer(null)}
-          onChoose={choose}
+          onChoose={setDrawer}
         />
       ) : null}
       <AddDatasetSheet
@@ -313,17 +272,7 @@ export function ResourcesSection({
         }
       />
       <AddPublicationSheet {...sheetProps('publication')} />
-      {drawer === 'event' ? (
-        <FlowDrawer
-          title="Add Event"
-          src={
-            newEvent.data
-              ? `/dashboard/${entityType}/${entitySlug}/events/edit/${newEvent.data}/details`
-              : null
-          }
-          onClose={() => void closeEvent()}
-        />
-      ) : null}
+      <AddEventSheet {...sheetProps('event')} />
       <AddUseCaseSheet
         {...sheetProps('usecase')}
         datasets={(collaborative.datasets ?? [])
