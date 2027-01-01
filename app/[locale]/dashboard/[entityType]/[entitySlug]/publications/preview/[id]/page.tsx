@@ -5,6 +5,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button, Spinner, Text, toast } from 'opub-ui';
 
 import { GraphQL } from '@/lib/api';
+import { PublishControl } from '../../../provider-flow/review/PublishControl';
 import {
   errorText,
   formatFileSize,
@@ -121,23 +122,33 @@ export default function PublicationPreviewPage() {
             </Text>
           </div>
         </div>
-        {published ? (
-          <Button
-            kind="tertiary"
-            loading={unpublish.isLoading}
-            onClick={() => unpublish.mutate()}
-          >
-            Unpublish
-          </Button>
-        ) : (
-          <Button
-            kind="primary"
-            loading={publish.isLoading}
-            onClick={() => publish.mutate()}
-          >
-            Publish
-          </Button>
-        )}
+        <PublishControl
+          itemType="PUBLICATION"
+          itemId={params.id}
+          noun="publication"
+          published={published}
+          // The server refuses an incomplete publication and says why.
+          ready
+          onChanged={previewQuery.refetch}
+        >
+          {published ? (
+            <Button
+              kind="tertiary"
+              loading={unpublish.isLoading}
+              onClick={() => unpublish.mutate()}
+            >
+              Unpublish
+            </Button>
+          ) : (
+            <Button
+              kind="primary"
+              loading={publish.isLoading}
+              onClick={() => publish.mutate()}
+            >
+              Publish
+            </Button>
+          )}
+        </PublishControl>
       </div>
 
       <div className="flex flex-col gap-3">

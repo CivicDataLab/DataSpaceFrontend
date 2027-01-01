@@ -149,6 +149,13 @@ export default function ChartImagePublishPage() {
         { label: 'Chart name added', ok: readyName },
       ]}
       editBase={`${chartsBasePath(params.entityType, params.entitySlug)}/image/${params.imageID}/edit`}
+      item={{
+        itemType: 'CHART_IMAGE',
+        itemId: params.imageID,
+        published: image.status === 'PUBLISHED',
+        onChanged: details.refetch,
+      }}
+      beforeReview={() => save(name)}
       saving={saving}
       publishing={publishing}
       onSave={() => {

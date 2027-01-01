@@ -10,6 +10,9 @@ import {
 } from '@tabler/icons-react';
 import { Button, SectionCard, Text, TextField } from 'opub-ui';
 
+import { PublishControl } from '../../provider-flow/review/PublishControl';
+import { usePublishAccess } from '../../provider-flow/review/use-review';
+
 export interface ReviewRow {
   label: string;
   value: string;
@@ -35,6 +38,8 @@ export function ReviewStep({
   onSave,
   onPublish,
   publishLabel = 'Publish Changes',
+  item,
+  beforeReview,
 }: {
   datasetTitle: string;
   resourceName?: string | null;
@@ -50,9 +55,18 @@ export function ReviewStep({
   onSave: () => void;
   onPublish: () => void;
   publishLabel?: string;
+  /** Saves the chart name before it is submitted or approved. */
+  beforeReview: () => Promise<unknown>;
+  item: {
+    itemType: 'CHART' | 'CHART_IMAGE';
+    itemId: string;
+    published: boolean;
+    onChanged: () => unknown;
+  };
 }) {
   const router = useRouter();
   const ready = checks.every((check) => check.ok);
+  const { lock } = usePublishAccess(item);
 
   const editAction = (label: string, hash: string) => [
     {
@@ -136,29 +150,39 @@ export function ReviewStep({
       </div>
 
       <div className="rounded-3 border-1 border-solid border-borderSubdued px-4 py-6 text-center">
-        <Text color="subdued">
-          Publishing will replace the current public version of this chart immediately.
-        </Text>
-        <div className="mt-4 flex justify-center">
-          <Button
-            kind="primary"
-            loading={publishing}
-            disabled={!ready || publishing}
-            onClick={onPublish}
-            icon={<IconSend size={16} />}
-          >
-            {publishLabel}
-          </Button>
-        </div>
+        <PublishControl
+          {...item}
+          noun="chart"
+          ready={ready}
+          before={beforeReview}
+        >
+          <Text color="subdued">
+            Publishing will replace the current public version of this chart
+            immediately.
+          </Text>
+          <div className="mt-4 flex justify-center">
+            <Button
+              kind="primary"
+              loading={publishing}
+              disabled={!ready || publishing}
+              onClick={onPublish}
+              icon={<IconSend size={16} />}
+            >
+              {publishLabel}
+            </Button>
+          </div>
+        </PublishControl>
       </div>
 
       <div className="flex items-center justify-between">
         <Button kind="tertiary" onClick={() => router.push(`${editBase}/build`)}>
           Previous
         </Button>
-        <Button kind="secondary" loading={saving} onClick={onSave}>
-          Save Changes
-        </Button>
+        {lock ? null : (
+          <Button kind="secondary" loading={saving} onClick={onSave}>
+            Save Changes
+          </Button>
+        )}
       </div>
     </div>
   );
