@@ -34,6 +34,14 @@ and read-only for editors while it is pending, and a finished request says
 nothing about the item once it is a draft. Listings offer the same request and
 withdrawal as row actions.
 
+## What changed since the last review
+
+A publisher deciding on a resubmitted item sees, above Approve & publish, each
+changed field with removed words struck through and added words highlighted
+(`ReviewChanges`, `text-diff.ts`). The values come from `reviewChanges`, which
+compares the item with the copy saved at its previous review. Nothing is shown
+for a first submission, and a failed load never blocks the decision.
+
 ## Adding a new publishable type
 
 1. Wrap its Publish button in `PublishControl`.
