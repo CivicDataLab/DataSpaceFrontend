@@ -45,9 +45,9 @@ Editors do not publish. On the last step, select **Submit for review**.
 
 - While it shows **In review**, you cannot change it. Select **Withdraw** to change it.
 - If it shows **Changes requested**, read your admin's note, make the change and submit it again.
-- Once it is published, only an admin can change or unpublish it.
+- Once it is published, only an admin can change or unpublish it. To have it taken down, select **Request unpublish** and say why. It stays public until an admin answers; **Withdraw request** cancels. If declined, your admin's note says why.
 
-Admins find everything that is waiting under **Reviews** in the organisation menu, then select **Approve & publish** or **Send back**. The same applies to datasets, AI models, use cases, publications, events and charts.
+Admins find everything that is waiting under **Reviews** in the organisation menu, then select **Approve & publish** or **Send back**, or **Approve unpublish** or **Decline** for an unpublish request. The same applies to datasets, AI models, use cases, publications, events and charts.
 
 **Once the collaborative is published, its resources are read-only.** To change them, unpublish it, make your changes and publish it again. The page is not public in between.
 
