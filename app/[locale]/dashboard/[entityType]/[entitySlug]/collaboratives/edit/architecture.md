@@ -32,7 +32,9 @@ Find, connect, view and remove the items that belong to a Collaborative, whateve
 ### Flow (English)
 
 1. Load the Collaborative. Show a spinner, then the card, or an error with Try again.
-2. If it is not a draft, show the connected items with View links only, and a line that says to unpublish first. The backend refuses link changes on anything but a draft.
+2. If it is not a draft, or it is in review and this person may not publish, show the connected items with View links only, and a line that says why. The backend refuses those link changes.
+   - Add Resource also waits for `canPublishHere`, because the drawers either publish or submit. A failed check shows Try again.
+   - A draft that is waiting for an admin, or was sent back, says **In review** or **Changes requested** in place of **Draft**.
 3. When text is typed, wait 300 ms and search the four kinds at the same time. Each kind has its own request and cache entry.
 4. With All, list the first three of each kind. With one kind chosen, list all loaded results and offer Load more.
 5. Leave out items that are already connected. If that empties the list while the server has more, offer Load more and not "No matches found."
@@ -43,7 +45,7 @@ Find, connect, view and remove the items that belong to a Collaborative, whateve
 Decisions:
 
 - A row key is the kind and the id together. Use case ids are small numbers and can equal another kind's id.
-- View opens the public page. A draft dataset or use case opens its editor, because its public page is a 404.
+- View opens the public page. A draft opens its editor or publish step, because its public page is a 404.
 - The groups keep the element ids `datasets` and `use-cases`, and add `publications` and `events`. A link to a kind with nothing connected lands on the card (`resources`).
 - Search answers are not kept after the box is cleared, because items are created and removed on the same page.
 
@@ -97,7 +99,10 @@ Create something new without leaving the Collaborative.
 
 1. The drawer lists four choices.
 2. Choosing one removes the list and opens that form in the same place, with no second slide or fade.
-3. The dataset and use case forms create, connect and then publish. The publication and event forms publish before they connect, because only a published one can be connected. The card is loaded again once the item is connected.
+3. Saving depends on whether this person may publish here (`canPublishHere`, see [the review flow](../../provider-flow/review/README.md)).
+   - May publish: the dataset and use case forms create, connect and then publish. The publication and event forms publish before they connect.
+   - May not: every form creates, connects and then submits for review. The item stays a draft until an admin approves it.
+   - The card is loaded again once the item is connected.
 4. On close the focus returns to Add Resource. The drawer cannot close while a save runs.
 
 ### Helpers
@@ -132,7 +137,7 @@ Publish a dataset and connect it in one go. A Collaborative page shows only publ
 
 1. Fill the form. A file and at least one tag are required here, because publishing needs them.
 2. Or import from a public platform. The import creates a draft that stays in the drawer. Its details fill the fields that are still empty, and its link counts as a file.
-3. Save: create, name, details, files, connect, publish.
+3. Save: create, name, details, files, connect, publish. For someone who may not publish, the last call is submit for review (`onPublish`).
 4. If a step fails, the form stays and the button says Retry. Finished steps are skipped. A step runs again when its values changed.
 5. Closing deletes the draft only when connecting was never tried. After that the dataset is kept, because a request that timed out may have worked.
 
