@@ -100,7 +100,7 @@ Create something new without leaving the Collaborative.
 1. The drawer lists four choices.
 2. Choosing one removes the list and opens that form in the same place, with no second slide or fade.
 3. Saving depends on whether this person may publish here (`canPublishHere`, see [the review flow](../../provider-flow/review/README.md)).
-   - May publish: the dataset and use case forms create, connect and then publish. The publication form publishes before it connects.
+   - May publish: the dataset and use case forms create, connect and then publish. The publication and event forms publish before they connect.
    - May not: every form creates, connects and then submits for review. The item stays a draft until an admin approves it.
    - The card is loaded again once the item is connected.
 4. On close the focus returns to Add Resource. The drawer cannot close while a save runs.
@@ -109,7 +109,7 @@ Create something new without leaving the Collaborative.
 
 - `ResourceSheet`: the drawer shell. Escape closes an open menu inside it before the drawer.
 - `runSaveSteps`: runs named steps in order and skips the finished ones on Retry.
-- `resource-save.ts`, `publication-form.ts`, `usecase-form.ts`: the call order, draft clean-up and required fields of the publication and use case forms.
+- `resource-save.ts`, `publication-form.ts`, `usecase-form.ts`: the call order, draft clean-up and required fields of the publication, event and use case forms.
 
 ### Data model, Indexing & performance, Security, SDK impact
 
@@ -122,23 +122,6 @@ Same as the Resources card. Each form uses the create mutations its own editor u
 - Other layers: n/a, as for the card.
 
 ---
-
-### Add Event: the editor itself, in the drawer
-
-`FlowDrawer` shows the Events editor (`events/edit/<id>/details`) in a frame of
-the same site, so its steps, checks, and Publish or Submit for review buttons are
-the ones on the full page, laid out for the drawer's width.
-
-1. The card creates an empty event, then the drawer opens its editor.
-2. In a frame, the dashboard layouts leave out the site header, breadcrumbs,
-   menu and footer (`provider-flow/embed.ts`).
-3. Leaving the editor (its X, Save Changes, a sign-in redirect) closes the
-   drawer. The card then connects the event once, as it is: draft, in review or
-   published. An individual account's unpublished event cannot be connected; the
-   toast says it was saved.
-
-A draft that is abandoned is kept and connected, and can be removed from the card.
-Use cases, publications and datasets still use the shorter forms below.
 
 ## Submodule: Create and publish a dataset
 
