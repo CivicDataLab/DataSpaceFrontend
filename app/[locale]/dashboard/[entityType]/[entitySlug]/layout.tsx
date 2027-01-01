@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import { notFound, useParams, usePathname } from 'next/navigation';
+import { notFound, useParams } from 'next/navigation';
 import { SidebarNavItem } from '@/types';
 import { useQuery } from '@tanstack/react-query';
 import { Button, Text } from 'opub-ui';
@@ -14,7 +14,6 @@ import { Loading } from '@/components/loading';
 import { DashboardNav } from '../../components/dashboard-nav';
 import { MobileDashboardNav } from '../../components/mobile-dashboard-nav';
 import styles from '../../components/styles.module.scss';
-import { isFlowPath, useEmbedded } from './provider-flow/embed';
 import { useCanPublishHere } from './provider-flow/review/use-review';
 import { getOrgDetailsQryDoc, organizationDashboardQueryKey } from './schema';
 
@@ -28,8 +27,6 @@ export default function OrgDashboardLayout({ children }: DashboardLayoutProps) {
   const { setEntityDetails, entityDetails, userDetails } = useDashboardStore();
   const isOrganization = params.entityType === 'organization';
   const currentUserId = userDetails?.me?.id;
-  const embedded = useEmbedded();
-  const pathname = usePathname();
 
   // organizations(slug) returns this organisation only when the caller is a
   // member, or a superuser. Anyone else gets an empty list.
@@ -151,73 +148,64 @@ export default function OrgDashboardLayout({ children }: DashboardLayoutProps) {
     },
   ];
 
-  // In the drawer, a page outside the editor is about to close it.
-  if (embedded && !isFlowPath(pathname ?? '')) return <Loading />;
-
   return (
     <>
-      {embedded ? null : (
-        <BreadCrumbs
-          data={
-            params.entityType === 'organization'
-              ? [
-                  { href: '/', label: 'Home' },
-                  {
-                    href: '/dashboard',
-                    label: 'User Dashboard',
-                  },
-                  {
-                    href: `/dashboard/${params.entityType}`,
-                    label: 'My Organizations',
-                  },
-                  {
-                    href: '',
-                    label:
-                      EntityDetailsQryRes.data?.organizations[0]?.name ||
-                      params.entitySlug,
-                  },
-                ]
-              : [
-                  { href: '/', label: 'Home' },
-                  {
-                    href: '/dashboard',
-                    label: 'User Dashboard',
-                  },
-                  {
-                    href: `/dashboard/`,
-                    label: 'My Dashboard',
-                  },
-                ]
-          }
-        />
-      )}
+      <BreadCrumbs
+        data={
+          params.entityType === 'organization'
+            ? [
+                { href: '/', label: 'Home' },
+                {
+                  href: '/dashboard',
+                  label: 'User Dashboard',
+                },
+                {
+                  href: `/dashboard/${params.entityType}`,
+                  label: 'My Organizations',
+                },
+                {
+                  href: '',
+                  label:
+                    EntityDetailsQryRes.data?.organizations[0]?.name ||
+                    params.entitySlug,
+                },
+              ]
+            : [
+                { href: '/', label: 'Home' },
+                {
+                  href: '/dashboard',
+                  label: 'User Dashboard',
+                },
+                {
+                  href: `/dashboard/`,
+                  label: 'My Dashboard',
+                },
+              ]
+        }
+      />
       <div
         className={cn(
           'relative flex flex-col md:flex-row',
           'bg-[var(--page-background)] p-4 md:flex'
         )}
       >
-        {embedded ? null : (
-          <>
-            <DashboardNav
-              items={orgSidebarNav}
-              entityDetails={
-                params.entityType === 'organization'
-                  ? entityDetails?.organizations?.[0]
-                  : userDetails?.me
-              }
-              type={params.entityType}
-            />
+        <DashboardNav
+          items={orgSidebarNav}
+          entityDetails={
+            params.entityType === 'organization'
+              ? entityDetails?.organizations?.[0]
+              : userDetails?.me
+          }
+          type={params.entityType}
+        />
 
-            <div className="z-1 basis-2 md:hidden">
-              <MobileDashboardNav
-                setIsOpened={setIsOpened}
-                isOpened={isOpened}
-                items={orgSidebarNav}
-              />
-            </div>
-          </>
-        )}
+        <div className="z-1 basis-2 md:hidden">
+          <MobileDashboardNav
+            setIsOpened={setIsOpened}
+            isOpened={isOpened}
+            items={orgSidebarNav}
+          />
+        </div>
         <div className={cn(styles.Main)}>{children}</div>
       </div>
     </>
