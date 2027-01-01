@@ -14,6 +14,7 @@ import { toast, type ColumnFilterConfig } from 'opub-ui';
 
 import { GraphQL } from '@/lib/api';
 import { requireItemId } from '../collaboratives/edit/components/resources/resource-save';
+import { createDatasetMutationDoc } from '../provider-flow/create-mutations';
 import {
   listingRowActions,
   ListingStatus,
@@ -45,25 +46,6 @@ import {
   INITIAL_DATASET_SORT,
   toListingRows,
 } from './listing';
-
-const createDatasetMutationDoc = graphql(`
-  mutation GenerateDatasetName($createInput: CreateDatasetInput) {
-    addDataset(createInput: $createInput) {
-      success
-      errors {
-        fieldErrors {
-          messages
-        }
-      }
-      data {
-        id
-        title
-        created
-        datasetType
-      }
-    }
-  }
-`);
 
 const deleteDatasetMutationDoc = graphql(`
   mutation deleteDatasetMutation($datasetId: UUID!) {

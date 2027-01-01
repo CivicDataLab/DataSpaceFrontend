@@ -14,6 +14,7 @@ import { toast, type ColumnFilterConfig } from 'opub-ui';
 
 import { GraphQL } from '@/lib/api';
 import { requireItemId } from '../collaboratives/edit/components/resources/resource-save';
+import { AddUseCase } from '../provider-flow/create-mutations';
 import {
   listingRowActions,
   ListingStatus,
@@ -49,18 +50,6 @@ import {
 const deleteUseCase = graphql(`
   mutation deleteUseCase($useCaseId: String!) {
     deleteUseCase(useCaseId: $useCaseId)
-  }
-`);
-
-export const AddUseCase = graphql(`
-  mutation Addusecase {
-    addUseCase {
-      __typename
-      ... on TypeUseCase {
-        id
-        created
-      }
-    }
   }
 `);
 
