@@ -35,7 +35,7 @@ import {
   toChartApiFilters,
   toChartRows,
 } from '../listing';
-import { chartsBasePath } from '../wizard/model';
+import { chartsBasePath, requireDone } from '../wizard/model';
 
 const deleteResourceChart = graphql(`
   mutation deleteResourceChart($chartId: UUID!) {
@@ -153,7 +153,12 @@ const ChartsList = () => {
   );
 
   const deleteChartMutation = useMutation(
-    (id: string) => GraphQL(deleteResourceChart, ownerArgs || {}, { chartId: id }),
+    async (id: string) => {
+      const result = await GraphQL(deleteResourceChart, ownerArgs || {}, {
+        chartId: id,
+      });
+      requireDone(result.deleteResourceChart);
+    },
     {
       onSuccess: () => {
         toast('Deleted chart successfully');
@@ -166,10 +171,12 @@ const ChartsList = () => {
   );
 
   const deleteImageMutation = useMutation(
-    (id: string) =>
-      GraphQL(deleteResourceChartImage, ownerArgs || {}, {
+    async (id: string) => {
+      const result = await GraphQL(deleteResourceChartImage, ownerArgs || {}, {
         resourceChartImageId: id,
-      }),
+      });
+      requireDone(result.deleteResourceChartImage);
+    },
     {
       onSuccess: () => {
         toast('Deleted chart successfully');
@@ -182,8 +189,12 @@ const ChartsList = () => {
   );
 
   const unpublishChartMutation = useMutation(
-    (id: string) =>
-      GraphQL(unpublishResourceChart, ownerArgs || {}, { chartId: id }),
+    async (id: string) => {
+      const result = await GraphQL(unpublishResourceChart, ownerArgs || {}, {
+        chartId: id,
+      });
+      requireDone(result.unpublishResourceChart);
+    },
     {
       onSuccess: () => {
         toast('Unpublished chart successfully');
@@ -196,10 +207,14 @@ const ChartsList = () => {
   );
 
   const unpublishImageMutation = useMutation(
-    (id: string) =>
-      GraphQL(unpublishResourceChartImage, ownerArgs || {}, {
-        resourceChartImageId: id,
-      }),
+    async (id: string) => {
+      const result = await GraphQL(
+        unpublishResourceChartImage,
+        ownerArgs || {},
+        { resourceChartImageId: id }
+      );
+      requireDone(result.unpublishResourceChartImage);
+    },
     {
       onSuccess: () => {
         toast('Unpublished chart successfully');

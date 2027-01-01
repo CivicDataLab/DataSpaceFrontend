@@ -22,6 +22,7 @@ import {
   vizChartInput,
   type BuilderState,
 } from '../../../../wizard/model';
+import { requireItemId } from '../../../../../collaboratives/edit/components/resources/resource-save';
 
 export default function ChartImageBuildPage() {
   const params = useParams<{
@@ -92,7 +93,7 @@ export default function ChartImageBuildPage() {
     setSaving(true);
     setStatus('loading');
     try {
-      await GraphQL(chartImageUpdateDoc, headers, {
+      const result = await GraphQL(chartImageUpdateDoc, headers, {
         input: {
           id: params.imageID,
           dataset: next.datasetId,
@@ -100,11 +101,15 @@ export default function ChartImageBuildPage() {
           ...(file ? { image: file } : {}),
         },
       });
+      requireItemId(
+        result.updateResourceChartImage,
+        'Could not save the chart image.'
+      );
       setStatus('success');
       if (file) setImageFile(null);
       await details.refetch();
     } catch (error) {
-      setStatus('success');
+      setStatus('unsaved');
       const message = error instanceof Error ? error.message : String(error);
       toast(`Could not save the chart image. ${message}`);
       throw error;

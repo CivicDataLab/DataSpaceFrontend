@@ -528,7 +528,11 @@ export function ResourceViewSheet({
       promptMutation.isLoading ||
       schemaMutation.isLoading ||
       replaceMutation.isLoading,
-    setStatus
+    setStatus,
+    saveMutation.isError ||
+      promptMutation.isError ||
+      schemaMutation.isError ||
+      replaceMutation.isError
   );
 
   const savePrompt = (patch: {

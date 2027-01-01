@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Spinner, Text, toast } from 'opub-ui';
 
 import { GraphQL } from '@/lib/api';
+import { requireItemId } from '../../../../../collaboratives/edit/components/resources/resource-save';
 import { imageSource, useChartCatalog } from '../../../../wizard/catalog';
 import { useChartEditStatus } from '../../../../wizard/context';
 import {
@@ -14,7 +15,11 @@ import {
   chartImageUpdateDoc,
 } from '../../../../wizard/documents';
 import { ReviewStep } from '../../../../wizard/ReviewStep';
-import { chartsBasePath, entityHeaders } from '../../../../wizard/model';
+import {
+  chartsBasePath,
+  entityHeaders,
+  requireDone,
+} from '../../../../wizard/model';
 
 export default function ChartImagePublishPage() {
   const params = useParams<{
@@ -65,17 +70,21 @@ export default function ChartImagePublishPage() {
     setSaving(true);
     setStatus('loading');
     try {
-      await GraphQL(chartImageUpdateDoc, headers, {
+      const result = await GraphQL(chartImageUpdateDoc, headers, {
         input: {
           id: params.imageID,
           dataset: image.dataset.id,
           name: nextName.trim(),
         },
       });
+      requireItemId(
+        result.updateResourceChartImage,
+        'Could not save the chart image.'
+      );
       setStatus('success');
       await details.refetch();
     } catch (error) {
-      setStatus('success');
+      setStatus('unsaved');
       const message = error instanceof Error ? error.message : String(error);
       toast(`Could not save the chart image. ${message}`);
       throw error;
@@ -159,6 +168,7 @@ export default function ChartImagePublishPage() {
               resourceChartImageId: params.imageID,
             })
           )
+          .then((result) => requireDone(result.publishResourceChartImage))
           .then(() => toast('Chart image published'))
           .catch((error: unknown) => {
             const message = error instanceof Error ? error.message : String(error);

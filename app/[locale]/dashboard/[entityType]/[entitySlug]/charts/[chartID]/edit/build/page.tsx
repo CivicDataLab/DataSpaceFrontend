@@ -24,6 +24,7 @@ import {
   vizChartInput,
   type BuilderState,
 } from '../../../wizard/model';
+import { requireItemId } from '../../../../collaboratives/edit/components/resources/resource-save';
 
 export default function ChartBuildPage() {
   const params = useParams<{
@@ -93,6 +94,7 @@ export default function ChartBuildPage() {
         chartInput: vizChartInput(next, params.chartID),
       });
       const saved = result.editResourceChart;
+      requireItemId(saved, 'Could not save the chart.');
       const options =
         saved.__typename === 'TypeResourceChart' ? saved.chart?.options : null;
       if (hasPreviewOptions(options)) {
@@ -100,7 +102,7 @@ export default function ChartBuildPage() {
       }
       setStatus('success');
     } catch (error) {
-      setStatus('success');
+      setStatus('unsaved');
       const message = error instanceof Error ? error.message : String(error);
       toast(`Could not save the chart. ${message}`);
       throw error;

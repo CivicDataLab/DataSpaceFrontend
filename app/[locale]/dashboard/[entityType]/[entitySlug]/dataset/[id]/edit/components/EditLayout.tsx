@@ -134,7 +134,7 @@ export function EditLayout({ children, params }: LayoutProps) {
       onSuccess: (result) => {
         const saved = result.updateDataset;
         if (saved.__typename !== 'TypeDataset') {
-          setStatus('success');
+          setStatus('unsaved');
           toast(
             saved.messages?.[0]?.message ||
               'Unable to update the dataset name.'
@@ -149,7 +149,7 @@ export function EditLayout({ children, params }: LayoutProps) {
         invalidateDatasetReview(queryClient, routerParams.id);
       },
       onError: (error: unknown) => {
-        setStatus('success');
+        setStatus('unsaved');
         toast(
           typeof error === 'object' &&
             error !== null &&

@@ -7,6 +7,7 @@ import ReactECharts from 'echarts-for-react';
 import { Spinner, Text, toast } from 'opub-ui';
 
 import { GraphQL } from '@/lib/api';
+import { requireItemId } from '../../../../collaboratives/edit/components/resources/resource-save';
 import { useChartCatalog } from '../../../wizard/catalog';
 import { useChartEditStatus } from '../../../wizard/context';
 import {
@@ -23,6 +24,7 @@ import {
   fieldById,
   hasPreviewOptions,
   isBuilderValid,
+  requireDone,
   vizChartInput,
   chartTypeLabel,
 } from '../../../wizard/model';
@@ -87,13 +89,14 @@ export default function ChartPublishPage() {
     setSaving(true);
     setStatus('loading');
     try {
-      await GraphQL(chartWizardSaveDoc, headers, {
+      const result = await GraphQL(chartWizardSaveDoc, headers, {
         chartInput: vizChartInput(next, params.chartID),
       });
+      requireItemId(result.editResourceChart, 'Could not save the chart.');
       setStatus('success');
       await details.refetch();
     } catch (error) {
-      setStatus('success');
+      setStatus('unsaved');
       const message = error instanceof Error ? error.message : String(error);
       toast(`Could not save the chart. ${message}`);
       throw error;
@@ -181,6 +184,7 @@ export default function ChartPublishPage() {
               chartId: params.chartID,
             })
           )
+          .then((result) => requireDone(result.publishResourceChart))
           .then(() => toast('Chart published'))
           .catch((error: unknown) => {
             const message = error instanceof Error ? error.message : String(error);

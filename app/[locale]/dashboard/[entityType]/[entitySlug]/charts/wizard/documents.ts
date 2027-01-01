@@ -124,6 +124,11 @@ export const chartWizardSaveDoc = graphql(`
   mutation ChartWizardSave($chartInput: ResourceChartInput!) {
     editResourceChart(chartInput: $chartInput) {
       __typename
+      ... on OperationInfo {
+        messages {
+          message
+        }
+      }
       ... on TypeResourceChart {
         id
         name
@@ -175,6 +180,11 @@ export const chartImageUpdateDoc = graphql(`
   mutation ChartImageWizardUpdate($input: ResourceChartImageInputPartial!) {
     updateResourceChartImage(input: $input) {
       __typename
+      ... on OperationInfo {
+        messages {
+          message
+        }
+      }
       ... on TypeResourceChartImage {
         id
         name
