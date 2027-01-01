@@ -10,7 +10,7 @@ To get there, open your dashboard, select **Collaboratives**, open the collabora
 2. Use the filters to see only publications, events, datasets or use cases.
 3. Select a result. It is connected straight away.
 
-A publication or an event must be published before you can connect it, unless it is your organisation's own draft.
+A publication or an event must be published before you can connect it.
 
 To disconnect an item, select the bin button on its row. The item itself is not deleted.
 
