@@ -960,6 +960,8 @@ export function AddDatasetSheet({
                   className="flex-1"
                   value={DatasetAccessType.Restricted}
                   helpText="Requires approval to access"
+                  disabled
+                  title="Coming Soon"
                 >
                   Restricted Access
                 </RadioItem>
