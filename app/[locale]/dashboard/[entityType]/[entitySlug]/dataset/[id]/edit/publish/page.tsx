@@ -507,6 +507,11 @@ const Page = () => {
                 noun="dataset"
                 published={dataset?.status === 'PUBLISHED'}
                 ready={!isPublishDisabled}
+                onApproved={() =>
+                  router.push(
+                    `/dashboard/${params.entityType}/${params.entitySlug}/dataset`
+                  )
+                }
                 onChanged={getDatasetsSummary.refetch}
                 buttonClassName="w-1/3 min-w-fit rounded-2 bg-[var(--primary)] py-2 hover:bg-[#0b2540]"
               >
