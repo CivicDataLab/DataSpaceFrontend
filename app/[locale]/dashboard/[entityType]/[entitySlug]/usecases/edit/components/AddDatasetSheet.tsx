@@ -994,7 +994,14 @@ export function AddDatasetSheet({
         title="Add Dataset"
         intro={intro}
         busy={busy}
-        submitLabel={failed ? 'Retry' : 'Create & Add Dataset'}
+        // onPublish is only given to someone whose dataset needs a review.
+        submitLabel={
+          failed
+            ? 'Retry'
+            : onPublish
+              ? 'Submit for review'
+              : 'Create & Add Dataset'
+        }
         onSubmit={() => {
           void handlePublish();
         }}
