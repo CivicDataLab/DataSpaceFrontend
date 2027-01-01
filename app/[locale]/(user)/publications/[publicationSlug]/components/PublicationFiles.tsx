@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
+import { useDownloadClick } from '@/app/[locale]/(user)/_download/use-download';
 import {
   IconCirclePlay,
   IconDownload,
@@ -132,6 +133,8 @@ function MediaButton({
 }
 
 function MediaHeader({ item }: { item: PublicationMediaItem }) {
+  const onDownload = useDownloadClick();
+  const onView = useDownloadClick(true);
   const opensInBrowser =
     item.kind === 'file' && item.extension === 'PDF' && item.downloadHref;
 
@@ -156,6 +159,7 @@ function MediaHeader({ item }: { item: PublicationMediaItem }) {
         {opensInBrowser ? (
           <a
             href={item.downloadHref ?? undefined}
+            onClickCapture={onView}
             target="_blank"
             rel="noreferrer"
             className={OUTLINE_BUTTON}
@@ -167,6 +171,7 @@ function MediaHeader({ item }: { item: PublicationMediaItem }) {
         {item.kind === 'file' && item.downloadHref ? (
           <a
             href={item.downloadHref}
+            onClickCapture={onDownload}
             target="_blank"
             rel="noreferrer"
             className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-[10px] bg-primaryBlue px-3 text-100 font-medium leading-[20px] text-white transition-colors hover:bg-[#234c74] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primaryBlue"
