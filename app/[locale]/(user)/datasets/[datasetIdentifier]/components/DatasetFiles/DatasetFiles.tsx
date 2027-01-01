@@ -16,6 +16,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { Button, Sheet, Spinner, Tooltip } from 'opub-ui';
 
+import { useDownloadClick } from '@/app/[locale]/(user)/_download/use-download';
 import { GraphQL } from '@/lib/api';
 import {
   buildFileTree,
@@ -266,6 +267,7 @@ const FilePreview = memo(function FilePreview({
   file: PreparedDatasetFile;
 }) {
   const previewCount = file.preview?.rows.length ?? 0;
+  const onDownload = useDownloadClick();
 
   return (
     <div>
@@ -286,17 +288,19 @@ const FilePreview = memo(function FilePreview({
         <div className="flex flex-wrap items-center gap-2">
           <FileDetailsSheet file={file} />
           {file.downloadHref ? (
-            <Button
-              kind="primary"
-              url={file.downloadHref}
-              external={file.externalDownload}
-              className="!inline-flex !h-9 !items-center !justify-center !gap-2 !rounded-[10px] !border-[0px] !bg-primaryBlue !px-3 !py-0 !text-center !font-primary !text-[14px] !font-medium !leading-2 !text-white hover:!bg-[#254c75]"
-            >
-              <span className="inline-flex items-center gap-2 font-primary text-100 font-medium leading-2">
-                <IconDownload size={16} aria-hidden />
-                Download
-              </span>
-            </Button>
+            <span onClickCapture={onDownload}>
+              <Button
+                kind="primary"
+                url={file.downloadHref}
+                external={file.externalDownload}
+                className="!inline-flex !h-9 !items-center !justify-center !gap-2 !rounded-[10px] !border-[0px] !bg-primaryBlue !px-3 !py-0 !text-center !font-primary !text-[14px] !font-medium !leading-2 !text-white hover:!bg-[#254c75]"
+              >
+                <span className="inline-flex items-center gap-2 font-primary text-100 font-medium leading-2">
+                  <IconDownload size={16} aria-hidden />
+                  Download
+                </span>
+              </Button>
+            </span>
           ) : null}
         </div>
       </div>
