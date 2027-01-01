@@ -14,8 +14,8 @@ import {
   ListingTitle,
   ProviderListingTable,
 } from '../../provider-flow/ProviderListingTable';
-import type { ReviewState } from '../../provider-flow/review/review-state';
-import { useListingReviews } from '../../provider-flow/review/use-review';
+import type { ListingReview } from '../../provider-flow/review/review-state';
+import { useListingReviews } from '../../provider-flow/review/use-listing-reviews';
 import {
   errorMessage,
   listingEmptyLabel,
@@ -90,7 +90,7 @@ const chartColumns = [
     cell: ({
       row,
     }: {
-      row: { original: ChartListingRow & { review?: ReviewState } };
+      row: { original: ChartListingRow & { review?: ListingReview } };
     }) => (
       <ListingStatus
         review={row.original.review}
@@ -280,6 +280,7 @@ const ChartsList = () => {
       totalRows={chartsQuery.data?.chartsTable.totalItemsCount ?? 0}
       statusCounts={statusCounts}
       table={table}
+      dialog={reviews.dialog}
       getRowActions={(row: ChartListingRow) => {
         const published = row.status === ChartStatus.Published;
         const isImage = row.kind === 'TypeResourceChartImage';
@@ -287,9 +288,7 @@ const ChartsList = () => {
           published,
           title: row.name,
           noun: 'chart',
-          canPublish: reviews.canPublish,
-          review: reviews.state(chartReviewType(row), row.id),
-          onWithdraw: () => reviews.withdraw(chartReviewType(row), row.id),
+          ...reviews.row(chartReviewType(row), row.id),
           onEdit: () =>
             router.push(
               isImage

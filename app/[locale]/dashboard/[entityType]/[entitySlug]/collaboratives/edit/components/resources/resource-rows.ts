@@ -4,8 +4,8 @@
  */
 import {
   reviewBadge,
+  type ListingReview,
   type ReviewItemType,
-  type ReviewState,
 } from '../../../../provider-flow/review/review-state.ts';
 import type { ResourceKind } from './types.ts';
 
@@ -138,7 +138,7 @@ export function connectedGroups(collaborative: {
 /** A draft that is waiting for an admin, or came back from one, says so. */
 export function withReviewBadges(
   groups: ResourceGroup[],
-  stateOf: (itemType: ReviewItemType, id: string) => ReviewState | undefined
+  stateOf: (itemType: ReviewItemType, id: string) => ListingReview | undefined
 ): ResourceGroup[] {
   return groups.map(({ kind, rows }) => ({
     kind,

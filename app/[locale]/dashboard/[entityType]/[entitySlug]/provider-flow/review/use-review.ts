@@ -13,15 +13,17 @@ import { GraphQL } from '@/lib/api';
 import { errorMessage } from '../../collaboratives/edit/collaborative-summary';
 import {
   canPublishHereQuery,
+  publishAccessBaseQuery,
   publishAccessQuery,
+  publishReviewsBaseQuery,
   publishReviewsQuery,
   submitForReviewMutation,
   withdrawReviewMutation,
 } from './queries';
 import {
   editLock,
+  lacksUnpublishRequests,
   publishMode,
-  reviewKey,
   reviewsByItem,
   type ReviewItemType,
   type ReviewState,
@@ -29,6 +31,22 @@ import {
 
 /** Roles and reviews change under us, so never trust a cached answer. */
 const FRESH = { staleTime: 0, refetchOnMount: 'always' as const };
+
+/**
+ * Reads with the unpublish fields, or without them from a backend that does not
+ * have them yet. ponytail: drop once every backend has unpublish requests.
+ */
+async function withFallback<TData>(
+  full: () => Promise<TData>,
+  base: () => Promise<TData>
+) {
+  try {
+    return { data: await full(), unpublishRequests: true };
+  } catch (error) {
+    if (!lacksUnpublishRequests(error)) throw error;
+    return { data: await base(), unpublishRequests: false };
+  }
+}
 
 /** Only organisation items are reviewed; individuals publish their own. */
 export function useReviewOwner() {
@@ -77,10 +95,19 @@ export function usePublishAccess({
   const { entitySlug, organisation, headers } = useReviewOwner();
   const query = useQuery(
     ['publish_access', entitySlug, itemType, itemId],
-    () => GraphQL(publishAccessQuery, headers, { itemType, itemId }),
+    () => {
+      const item = { itemType, itemId };
+      return withFallback(
+        () => GraphQL(publishAccessQuery, headers, item),
+        () => GraphQL(publishAccessBaseQuery, headers, item)
+      );
+    },
     { enabled: organisation && Boolean(itemId), ...FRESH }
   );
-  const access = query.data?.publishAccess;
+  const access = query.data && {
+    ...query.data.data.publishAccess,
+    unpublishRequests: query.data.unpublishRequests,
+  };
   const mode = publishMode({
     organisation,
     published,
@@ -100,12 +127,17 @@ export function usePublishReviews(state?: ReviewState) {
   const { entitySlug, organisation, headers } = useReviewOwner();
   const query = useQuery(
     ['publish_reviews', entitySlug, state ?? 'latest'],
-    () => GraphQL(publishReviewsQuery, headers, { state }),
+    () =>
+      withFallback(
+        () => GraphQL(publishReviewsQuery, headers, { state }),
+        () => GraphQL(publishReviewsBaseQuery, headers, { state })
+      ),
     { enabled: organisation, ...FRESH }
   );
-  const reviews = query.data?.publishReviews ?? [];
+  const reviews = query.data?.data.publishReviews ?? [];
   return {
     reviews,
+    unpublishRequests: query.data?.unpublishRequests ?? false,
     byItem: reviewsByItem(reviews),
     loading: organisation && query.isFetching,
     failed: organisation && query.isError,
@@ -124,10 +156,18 @@ export function useWithdrawReview(onChanged?: () => unknown) {
   const { headers } = useReviewOwner();
   const queryClient = useQueryClient();
   return useMutation(
-    (item: { itemType: ReviewItemType; itemId: string }) =>
-      GraphQL(withdrawReviewMutation, headers, item),
+    ({
+      itemType,
+      itemId,
+    }: {
+      itemType: ReviewItemType;
+      itemId: string;
+      /** An unpublish request rather than a submission. */
+      request?: boolean;
+    }) => GraphQL(withdrawReviewMutation, headers, { itemType, itemId }),
     {
-      onSuccess: () => toast('Withdrawn from review'),
+      onSuccess: (_, { request }) =>
+        toast(request ? 'Request withdrawn' : 'Withdrawn from review'),
       onError: (error: unknown) => {
         toast(errorMessage(error, 'Could not withdraw this from review.'));
       },
@@ -138,18 +178,4 @@ export function useWithdrawReview(onChanged?: () => unknown) {
       },
     }
   );
-}
-
-/** What a listing needs to badge its rows and to choose their actions. */
-export function useListingReviews() {
-  const { canPublish } = useCanPublishHere();
-  const { byItem } = usePublishReviews();
-  const withdraw = useWithdrawReview();
-  return {
-    canPublish,
-    state: (itemType: ReviewItemType, itemId: string | number) =>
-      byItem.get(reviewKey(itemType, itemId))?.state,
-    withdraw: (itemType: ReviewItemType, itemId: string | number) =>
-      withdraw.mutate({ itemType, itemId: String(itemId) }),
-  };
 }
