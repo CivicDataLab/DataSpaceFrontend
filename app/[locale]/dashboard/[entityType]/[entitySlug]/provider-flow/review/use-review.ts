@@ -15,6 +15,7 @@ import {
   canPublishHereQuery,
   publishAccessQuery,
   publishReviewsQuery,
+  submitForReviewMutation,
   withdrawReviewMutation,
 } from './queries';
 import {
@@ -39,6 +40,14 @@ export function useReviewOwner() {
     headers: { [params.entityType]: params.entitySlug },
     dashboardPath: `/dashboard/${params.entityType}/${params.entitySlug}`,
   };
+}
+
+export async function submitForReview(
+  headers: Record<string, string>,
+  itemType: ReviewItemType,
+  itemId: string
+): Promise<void> {
+  await GraphQL(submitForReviewMutation, headers, { itemType, itemId });
 }
 
 /** `canPublish` is undefined until the server has answered. */

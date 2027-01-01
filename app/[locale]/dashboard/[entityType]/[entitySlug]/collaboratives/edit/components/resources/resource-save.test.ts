@@ -244,3 +244,37 @@ test('an item answer counts as saved only with an id', () => {
     /No permission\./
   );
 });
+
+test('without the right to publish: connect first, then submit for review', async () => {
+  const session = newSession();
+  const log: string[] = [];
+  let refuse = true;
+  const call = (name: string) => async () => void log.push(name);
+  const save = () =>
+    runSaveSteps(
+      publishFirstSteps(session, eventWriteInput(event), {
+        create: async () => {
+          log.push('create');
+          return 'event-1';
+        },
+        update: call('update'),
+        publish: call('publish'),
+        connect: call('connect'),
+        submit: async (id) => {
+          log.push(`submit ${id}`);
+          if (refuse) throw refusal('Already in review.');
+        },
+      }),
+      session.finished
+    );
+
+  await assert.rejects(save(), /Already in review/);
+  assert.deepEqual(log, ['create', 'connect', 'submit event-1']);
+  // It is connected by now, so closing must not delete it.
+  assert.equal(canDeleteDraft(session), false);
+  assert.equal(session.finished.has('publish'), false);
+
+  refuse = false;
+  await save();
+  assert.deepEqual(log.slice(3), ['submit event-1']);
+});

@@ -16,6 +16,7 @@ import {
   publishEventMutation,
   updateEventMutation,
 } from '../../../../events/queries';
+import { submitForReview } from '../../../../provider-flow/review/use-review';
 import {
   publishFirstSteps,
   requireItemId,
@@ -84,6 +85,9 @@ function EventForm({
           requireSuccess(result.publishEvent, 'Could not publish the event.');
         },
         connect: onConnect,
+        submit: rest.canPublish
+          ? undefined
+          : (id) => submitForReview(ownerArgs, 'EVENT', id),
       })
     );
 

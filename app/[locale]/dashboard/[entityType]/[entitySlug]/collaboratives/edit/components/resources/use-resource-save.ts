@@ -14,7 +14,7 @@ import type { AddResourceSheetProps } from './types';
 
 interface ResourceSaveOptions extends Pick<
   AddResourceSheetProps,
-  'onClose' | 'onAdded' | 'onBusy'
+  'onClose' | 'onAdded' | 'onBusy' | 'canPublish'
 > {
   /** "publication", "event" or "use case", for the messages. */
   noun: string;
@@ -27,6 +27,8 @@ export interface ResourceSave {
   saving: boolean;
   /** Published already, only the connection is missing. */
   locked: boolean;
+  /** False when saving sends the item to an admin instead of publishing it. */
+  canPublish: boolean;
   error: string;
   submit: (
     problems: object,
@@ -42,6 +44,7 @@ export function useResourceSave({
   onAdded,
   onBusy,
   deleteDraft,
+  canPublish,
 }: ResourceSaveOptions): ResourceSave {
   const session = useRef(newSession());
   const [attempts, setAttempts] = useState(0);
@@ -71,7 +74,11 @@ export function useResourceSave({
     } finally {
       setSaving(false);
     }
-    toast(`The ${noun} is published and added to this Collaborative`);
+    toast(
+      canPublish
+        ? `The ${noun} is published and added to this Collaborative`
+        : 'Sent for review'
+    );
     onAdded();
     onClose();
   };
@@ -80,6 +87,7 @@ export function useResourceSave({
     attempts,
     saving,
     locked,
+    canPublish,
     error,
     submit: (problems, makeSteps) => {
       setAttempts((count) => count + 1);

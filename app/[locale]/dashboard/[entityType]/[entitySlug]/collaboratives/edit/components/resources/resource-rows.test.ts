@@ -12,6 +12,7 @@ import {
   searchParams,
   searchView,
   toResourceRow,
+  withReviewBadges,
   type KindSearch,
 } from './resource-rows.ts';
 import type { ResourceKind } from './types.ts';
@@ -90,7 +91,7 @@ test('groups follow the display order and skip empty kinds', () => {
   assert.deepEqual(connectedGroups({}), []);
 });
 
-test('only an unpublished dataset or use case opens its editor', () => {
+test('only an unpublished item opens its editor', () => {
   const draft = { id: 4, title: 'x', status: 'DRAFT' };
   assert.equal(editorPath(toResourceRow('dataset', draft)), 'dataset/4/edit');
   assert.equal(
@@ -102,6 +103,43 @@ test('only an unpublished dataset or use case opens its editor', () => {
     null
   );
   assert.equal(editorPath(toResourceRow('event', { id: 4, name: 'x' })), null);
+  assert.equal(
+    editorPath(toResourceRow('publication', draft)),
+    'publications/edit/4/publish'
+  );
+  assert.equal(
+    editorPath(toResourceRow('event', draft)),
+    'events/edit/4/preview'
+  );
+});
+
+test('a draft in review or sent back says so; others keep their badge', () => {
+  const groups = connectedGroups({
+    datasets: [
+      { id: 'a', status: 'DRAFT' },
+      { id: 'b', status: 'DRAFT' },
+      { id: 'c', status: 'PUBLISHED' },
+    ],
+    events: [{ id: 'd', status: 'DRAFT' }],
+  });
+  const states = {
+    'DATASET:a': 'PENDING',
+    'DATASET:c': 'PENDING',
+    'EVENT:d': 'CHANGES_REQUESTED',
+  } as const;
+  const rows = withReviewBadges(
+    groups,
+    (type, id) => states[`${type}:${id}` as keyof typeof states]
+  ).flatMap((group) => group.rows);
+  assert.deepEqual(
+    rows.map((row) => [row.id, row.badge, row.badgeStatus]),
+    [
+      ['a', 'In review', 'info'],
+      ['b', 'Draft', undefined],
+      ['c', undefined, undefined],
+      ['d', 'Changes requested', 'attention'],
+    ]
+  );
 });
 
 test('the search text is escaped in the address', () => {

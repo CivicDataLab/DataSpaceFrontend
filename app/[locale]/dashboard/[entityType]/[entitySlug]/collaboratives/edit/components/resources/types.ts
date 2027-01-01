@@ -11,4 +11,6 @@ export interface AddResourceSheetProps {
   /** Called once the item is connected, to refresh the card. */
   onAdded: () => void;
   onBusy?: (busy: boolean) => void;
+  /** False when saving must submit for review instead of publishing. */
+  canPublish: boolean;
 }

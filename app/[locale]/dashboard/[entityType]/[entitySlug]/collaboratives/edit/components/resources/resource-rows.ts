@@ -2,6 +2,11 @@
  * Turns search results and connected items of all four kinds into one row shape
  * for the Resources card, and decides what the search list shows.
  */
+import {
+  reviewBadge,
+  type ReviewItemType,
+  type ReviewState,
+} from '../../../../provider-flow/review/review-state.ts';
 import type { ResourceKind } from './types.ts';
 
 export type ResourceFilter = ResourceKind | 'all';
@@ -16,7 +21,9 @@ export interface ResourceRow {
   subtitle: string;
   urlSlug?: string | null;
   /** Shown for an item that is not published. */
-  badge?: 'Draft' | 'Archived';
+  badge?: 'Draft' | 'Archived' | 'In review' | 'Changes requested';
+  /** The badge's colour, when it is not the usual warning. */
+  badgeStatus?: 'info' | 'attention';
 }
 
 export interface ResourceGroup {
@@ -44,6 +51,13 @@ export const KIND_NAMES: Record<
     elementId: 'publications',
   },
   event: { one: 'Event', many: 'Events', elementId: 'events' },
+};
+
+export const REVIEW_ITEM_TYPES: Record<ResourceKind, ReviewItemType> = {
+  dataset: 'DATASET',
+  usecase: 'USE_CASE',
+  publication: 'PUBLICATION',
+  event: 'EVENT',
 };
 
 export const SEARCH_PAGE_SIZE = 20;
@@ -121,15 +135,37 @@ export function connectedGroups(collaborative: {
   })).filter((group) => group.rows.length > 0);
 }
 
+/** A draft that is waiting for an admin, or came back from one, says so. */
+export function withReviewBadges(
+  groups: ResourceGroup[],
+  stateOf: (itemType: ReviewItemType, id: string) => ReviewState | undefined
+): ResourceGroup[] {
+  return groups.map(({ kind, rows }) => ({
+    kind,
+    rows: rows.map((row) => {
+      if (row.badge !== 'Draft') return row;
+      const badge = reviewBadge(stateOf(REVIEW_ITEM_TYPES[kind], row.id));
+      return badge
+        ? {
+            ...row,
+            badge: badge.label as ResourceRow['badge'],
+            badgeStatus: badge.status as ResourceRow['badgeStatus'],
+          }
+        : row;
+    }),
+  }));
+}
+
 /**
- * The provider screen for a dataset or use case that is not published, below
- * `/dashboard/<type>/<slug>/`. Publications and events are always published here.
+ * The provider screen for an item that is not published, below
+ * `/dashboard/<type>/<slug>/`.
  */
 export function editorPath(row: ResourceRow): string | null {
   if (!row.badge) return null;
   if (row.kind === 'dataset') return `dataset/${row.id}/edit`;
   if (row.kind === 'usecase') return `usecases/edit/${row.id}`;
-  return null;
+  if (row.kind === 'publication') return `publications/edit/${row.id}/publish`;
+  return `events/edit/${row.id}/preview`;
 }
 
 export function searchParams(term: string, page: number): string {
