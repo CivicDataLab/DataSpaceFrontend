@@ -13,6 +13,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { toast, type ColumnFilterConfig } from 'opub-ui';
 
 import { GraphQL } from '@/lib/api';
+import { requireItemId } from '../collaboratives/edit/components/resources/resource-save';
 import {
   listingRowActions,
   ListingStatus,
@@ -75,6 +76,11 @@ const unpublishDatasetMutationDoc = graphql(`
       ... on TypeDataset {
         id
         title
+      }
+      ... on OperationInfo {
+        messages {
+          message
+        }
       }
     }
   }
@@ -197,10 +203,14 @@ export default function DatasetPage() {
 
   const unpublishDatasetMutation = useMutation(
     ['unpublish_dataset'],
-    (data: { datasetId: string }) =>
-      GraphQL(unpublishDatasetMutationDoc, ownerArgs || {}, {
-        datasetId: data.datasetId,
-      }),
+    async (data: { datasetId: string }) => {
+      const { unPublishDataset } = await GraphQL(
+        unpublishDatasetMutationDoc,
+        ownerArgs || {},
+        { datasetId: data.datasetId }
+      );
+      requireItemId(unPublishDataset, 'Could not unpublish the dataset.');
+    },
     {
       onSuccess: () => {
         toast('Unpublished dataset successfully');

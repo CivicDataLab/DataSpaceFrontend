@@ -26,6 +26,8 @@ import { datasetLicenseLabel } from '@/lib/datasetLicense';
 import { websiteLabel } from '@/lib/public-entity';
 import { formatDate } from '@/lib/utils';
 import { RichTextRenderer } from '@/components/RichTextRenderer';
+import { errorMessage } from '../../../../collaboratives/edit/collaborative-summary';
+import { requireItemId } from '../../../../collaboratives/edit/components/resources/resource-save';
 
 const datasetSummaryQuery = graphql(`
   query datasetsSummary($filters: DatasetFilter) {
@@ -84,6 +86,11 @@ const publishDatasetMutation = graphql(`
       ... on TypeDataset {
         id
         status
+      }
+      ... on OperationInfo {
+        messages {
+          message
+        }
       }
     }
   }
@@ -199,14 +206,16 @@ const Page = () => {
   const PUBLISH_ERROR_TOAST_ID = 'dataset-publish-error';
 
   const { mutate, isLoading: mutationLoading } = useMutation(
-    () =>
-      GraphQL(
+    async () => {
+      const { publishDataset } = await GraphQL(
         publishDatasetMutation,
         {
           [params.entityType]: params.entitySlug,
         },
         { datasetId: params.id }
-      ),
+      );
+      requireItemId(publishDataset, 'Unable to publish the dataset.');
+    },
     {
       onSuccess: () => {
         toast('Dataset Published Successfully', {
@@ -217,15 +226,11 @@ const Page = () => {
         );
       },
       onError: (err: unknown) => {
-        const errorMessage =
-          typeof err === 'object' &&
-          err !== null &&
-          'message' in err &&
-          typeof err.message === 'string' &&
-          err.message.trim()
-            ? err.message.trim()
-            : 'Unable to publish dataset right now. Please try again.';
-        toast(`Error: ${errorMessage}`, { id: PUBLISH_ERROR_TOAST_ID });
+        const message = errorMessage(
+          err,
+          'Unable to publish dataset right now. Please try again.'
+        );
+        toast(`Error: ${message}`, { id: PUBLISH_ERROR_TOAST_ID });
       },
     }
   );

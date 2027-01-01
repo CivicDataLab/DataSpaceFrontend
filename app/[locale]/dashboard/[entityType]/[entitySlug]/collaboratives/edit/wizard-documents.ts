@@ -359,6 +359,11 @@ export const publishCollaborativeMutation = graphql(`
         id
         status
       }
+      ... on OperationInfo {
+        messages {
+          message
+        }
+      }
     }
   }
 `);

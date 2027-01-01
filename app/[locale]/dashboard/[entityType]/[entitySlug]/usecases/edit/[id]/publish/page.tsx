@@ -26,6 +26,8 @@ import { GraphQL } from '@/lib/api';
 import { publicHref } from '@/lib/public-link';
 import { mediaUrl } from '@/lib/utils';
 import MediaImage from '@/components/MediaImage';
+import { errorMessage } from '../../../../collaboratives/edit/collaborative-summary';
+import { requireItemId } from '../../../../collaboratives/edit/components/resources/resource-save';
 import {
   ContentBlocksRenderer,
   editAction,
@@ -96,6 +98,11 @@ const publishUseCaseMutation = graphql(`
       ... on TypeUseCase {
         id
         status
+      }
+      ... on OperationInfo {
+        messages {
+          message
+        }
       }
     }
   }
@@ -180,7 +187,14 @@ export default function PublishPage() {
   );
 
   const { mutate, isLoading: publishing } = useMutation(
-    () => GraphQL(publishUseCaseMutation, ownerArgs, { useCaseId: params.id }),
+    async () => {
+      const { publishUseCase } = await GraphQL(
+        publishUseCaseMutation,
+        ownerArgs,
+        { useCaseId: params.id }
+      );
+      requireItemId(publishUseCase, 'Unable to publish use case right now.');
+    },
     {
       onSuccess: () => {
         toast('Use case published successfully');
@@ -189,14 +203,7 @@ export default function PublishPage() {
         );
       },
       onError: (error: unknown) => {
-        toast(
-          typeof error === 'object' &&
-            error !== null &&
-            'message' in error &&
-            typeof error.message === 'string'
-            ? error.message
-            : 'Unable to publish use case right now.'
-        );
+        toast(errorMessage(error, 'Unable to publish use case right now.'));
       },
     }
   );

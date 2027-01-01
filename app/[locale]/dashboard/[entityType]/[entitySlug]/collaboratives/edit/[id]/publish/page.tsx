@@ -14,6 +14,7 @@ import {
   isCollaborativeContentComplete,
   plainSummary,
 } from '../../collaborative-summary';
+import { requireItemId } from '../../components/resources/resource-save';
 import {
   FetchCollaborativeReview,
   publishCollaborativeMutation,
@@ -76,10 +77,17 @@ export default function PublishPage() {
   );
 
   const { mutate, isLoading: publishing } = useMutation(
-    () =>
-      GraphQL(publishCollaborativeMutation, ownerArgs, {
-        collaborativeId: params.id,
-      }),
+    async () => {
+      const { publishCollaborative } = await GraphQL(
+        publishCollaborativeMutation,
+        ownerArgs,
+        { collaborativeId: params.id }
+      );
+      requireItemId(
+        publishCollaborative,
+        'Unable to publish this collaborative.'
+      );
+    },
     {
       onSuccess: () => {
         toast('Collaborative published successfully');

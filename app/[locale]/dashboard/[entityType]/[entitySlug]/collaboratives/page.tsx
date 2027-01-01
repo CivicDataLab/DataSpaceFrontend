@@ -27,6 +27,7 @@ import {
   useProviderTable,
   useSettledStatusCounts,
 } from '../provider-flow/table-listing';
+import { requireItemId } from './edit/components/resources/resource-save';
 import {
   COLLABORATIVE_FIELD_MAP,
   COLLABORATIVE_TAB_KEYS,
@@ -63,6 +64,11 @@ const unpublishCollaborative = graphql(`
         id
         title
         created
+      }
+      ... on OperationInfo {
+        messages {
+          message
+        }
       }
     }
   }
@@ -177,16 +183,16 @@ export default function CollaborativePage() {
   );
 
   const unpublishMutation = useMutation(
-    (id: string) =>
-      GraphQL(unpublishCollaborative, ownerArgs || {}, {
-        collaborativeId: id,
-      }),
+    async (id: string) => {
+      const { unpublishCollaborative: result } = await GraphQL(
+        unpublishCollaborative,
+        ownerArgs || {},
+        { collaborativeId: id }
+      );
+      requireItemId(result, 'Could not unpublish the collaborative');
+    },
     {
-      onSuccess: (result) => {
-        if (result.unpublishCollaborative.__typename !== 'TypeCollaborative') {
-          toast('Error: Could not unpublish the collaborative');
-          return;
-        }
+      onSuccess: () => {
         toast('Unpublished collaborative successfully');
         collaborativesQuery.refetch();
       },

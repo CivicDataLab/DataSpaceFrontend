@@ -13,6 +13,7 @@ import {
 import { toast, type ColumnFilterConfig } from 'opub-ui';
 
 import { GraphQL } from '@/lib/api';
+import { requireItemId } from '../collaboratives/edit/components/resources/resource-save';
 import {
   listingRowActions,
   ListingStatus,
@@ -69,6 +70,11 @@ const unpublishUseCase = graphql(`
         id
         title
         created
+      }
+      ... on OperationInfo {
+        messages {
+          message
+        }
       }
     }
   }
@@ -183,14 +189,16 @@ export default function UseCasesPage() {
   );
 
   const unpublishMutation = useMutation(
-    (id: string) =>
-      GraphQL(unpublishUseCase, ownerArgs || {}, { useCaseId: id }),
+    async (id: string) => {
+      const { unpublishUseCase: result } = await GraphQL(
+        unpublishUseCase,
+        ownerArgs || {},
+        { useCaseId: id }
+      );
+      requireItemId(result, 'Could not unpublish the use case');
+    },
     {
-      onSuccess: (result) => {
-        if (result.unpublishUseCase.__typename !== 'TypeUseCase') {
-          toast('Error: Could not unpublish the use case');
-          return;
-        }
+      onSuccess: () => {
         toast('Unpublished use case successfully');
         useCasesQuery.refetch();
       },

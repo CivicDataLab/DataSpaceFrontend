@@ -449,6 +449,11 @@ export function chartsBasePath(entityType: string, entitySlug: string): string {
   return `/dashboard/${entityType}/${entitySlug}/charts`;
 }
 
+/** Chart mutations answer with a bare boolean, so false is a refusal. */
+export function requireDone(done: unknown): void {
+  if (!done) throw new Error('The server did not make the change.');
+}
+
 export function entityHeaders(
   entityType: string,
   entitySlug: string
