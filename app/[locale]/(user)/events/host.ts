@@ -16,6 +16,7 @@ export function eventHost(event: PublicEvent): EntityCoverPublisher | null {
       imageSrc: backendFileUrl(event.organization.logo?.url),
       imageAlt: name,
       kindLabel: 'Host',
+      isPerson: false,
     };
   }
 
@@ -28,6 +29,7 @@ export function eventHost(event: PublicEvent): EntityCoverPublisher | null {
       imageSrc: backendFileUrl(person.profilePicture?.url),
       imageAlt: name,
       kindLabel: 'Host',
+      isPerson: true,
     };
   }
 

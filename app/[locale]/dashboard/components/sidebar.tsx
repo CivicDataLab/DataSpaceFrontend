@@ -29,7 +29,7 @@ const Sidebar: React.FC<SidebarProps> = ({
             <Icon source={Icons.menu} color="onBgDefault" />
           </Button>
         </Sheet.Trigger>
-        <Sheet.Content className={'p-4'}>
+        <Sheet.Content side="right" className={'p-4'}>
           <div className=" flex flex-row justify-between">
             <div>
               {data.map((item, index) => (

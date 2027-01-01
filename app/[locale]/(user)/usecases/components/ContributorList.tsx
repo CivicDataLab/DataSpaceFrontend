@@ -31,7 +31,11 @@ export function ContributorList({ people }: ContributorListProps) {
                   alt=""
                   width={32}
                   height={32}
-                  className="h-8 w-8 shrink-0 rounded-full object-cover text-75 font-regular leading-1 !text-[#0a0a0a]"
+                  className={
+                    person.isPerson
+                      ? 'h-8 w-8 shrink-0 rounded-full object-cover text-75 font-regular leading-1 !text-[#0a0a0a]'
+                      : 'box-border h-8 w-8 shrink-0 rounded-full border-1 border-solid border-baseGraySlateSolid6 bg-surfaceDefault object-contain p-05 text-75 font-regular leading-1 !text-[#0a0a0a]'
+                  }
                 />
               ) : (
                 <span

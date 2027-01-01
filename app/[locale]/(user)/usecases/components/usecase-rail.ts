@@ -17,6 +17,7 @@ export type RailContributor = {
   imageSrc: string | null;
   imageAlt: string;
   caption: string | null;
+  isPerson: boolean;
 };
 
 type Person = {
@@ -119,6 +120,7 @@ function personRow(person: Person): RailContributor | null {
     imageSrc: backendFileUrl(person.profilePicture?.url),
     imageAlt: name,
     caption: null,
+    isPerson: true,
   };
 }
 
@@ -137,5 +139,6 @@ function organisationRow(organisation: Organisation): RailContributor | null {
     imageSrc: backendFileUrl(organisation.logo?.url) ?? '/org.png',
     imageAlt: name,
     caption: 'Organisation',
+    isPerson: false,
   };
 }

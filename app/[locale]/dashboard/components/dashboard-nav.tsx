@@ -117,8 +117,10 @@ export function DashboardNav({
                     setIsImageValid(false);
                   }}
                   className={cn(
-                    'h-14 w-14 shrink-0 object-cover',
-                    type === 'organization' ? 'rounded-2' : 'rounded-full'
+                    'h-14 w-14 shrink-0',
+                    type === 'organization'
+                      ? 'rounded-2 object-contain'
+                      : 'rounded-full object-cover'
                   )}
                 />
               ) : (

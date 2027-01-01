@@ -152,7 +152,7 @@ function Pill({
             alt=""
             width={56}
             height={56}
-            className="size-14 shrink-0 rounded-full bg-white object-cover"
+            className="box-border size-14 shrink-0 rounded-full bg-white object-contain p-1"
           />
         ) : (
           <span

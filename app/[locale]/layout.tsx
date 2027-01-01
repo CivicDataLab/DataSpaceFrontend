@@ -7,6 +7,7 @@ import type { Metadata } from 'next';
 
 import { siteConfig } from '@/config/site';
 import GoogleAnalytics from '@/components/GoogleAnalytics';
+import MicrosoftClarity from '@/components/MicrosoftClarity';
 import Provider from '@/components/provider';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
 import locales from '../../config/locales';
@@ -95,6 +96,7 @@ export default async function LocaleLayout({
     <html lang={locale} className={fontMono.variable}>
       <body className={fontSans.className}>
         <GoogleAnalytics />
+        <MicrosoftClarity />
         <NuqsAdapter>
           <NextIntlClientProvider locale={locale} messages={messages}>
             <Provider>{children}</Provider>

@@ -42,10 +42,10 @@ export function CollaborativeSubdomainNav({
         <div className="flex items-center gap-1">
           <Link href={listingHref}>
             <div className="flex items-center gap-2">
-              <div className="group relative h-[35px] w-[130px] overflow-hidden md:h-[40px] md:w-[150px] lg:h-[68px] lg:w-[183px]">
+              <div className="group relative h-[35px] w-[72px] overflow-hidden md:h-[40px] md:w-[82px] lg:h-[68px] lg:w-[115px]">
                 <div className="absolute inset-0">
                   <Image
-                    src="/dataspacelogosep2025.png"
+                    src="/CivicDataSpace-logo/civicdataspace-logo-v2.svg"
                     alt="CivicDataSpace collaboratives"
                     fill
                     className="object-contain"

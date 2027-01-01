@@ -163,6 +163,8 @@ function PublishedUseCase({
         imageAlt={cover.imageAlt}
         publisher={cover.publisher}
         meta={cover.meta}
+        fitImages
+        showImageBackdrop={false}
       />
       <div className="bg-white">
         <div className="mx-auto box-border w-full max-w-[1480px] px-4 py-8 md:px-6 lg:px-8 lg:py-12 xl:px-10">

@@ -82,6 +82,7 @@ export type DatasetCoverPublisher = {
   href: string;
   imageSrc: string | null;
   imageAlt: string;
+  isPerson: boolean;
 };
 
 export type DatasetCoverSourceLink = {
@@ -281,6 +282,7 @@ function publisherFrom(
       href: personPublisherHref(name, dataset.user.id),
       imageSrc: backendFileUrl(dataset.user.profilePicture?.url),
       imageAlt: name,
+      isPerson: true,
     };
   }
 
@@ -297,6 +299,7 @@ function publisherFrom(
     }),
     imageSrc: backendFileUrl(organization.logo?.url),
     imageAlt: name,
+    isPerson: false,
   };
 }
 

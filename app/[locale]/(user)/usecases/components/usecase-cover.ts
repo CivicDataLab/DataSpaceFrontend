@@ -88,6 +88,7 @@ function publisherFrom(
       imageSrc: backendFileUrl(useCase.user.profilePicture?.url),
       imageAlt: name,
       kindLabel: 'Individual',
+      isPerson: true,
     };
   }
 
@@ -105,5 +106,6 @@ function publisherFrom(
     imageSrc: backendFileUrl(organization.logo?.url),
     imageAlt: name,
     kindLabel: 'Organisation',
+    isPerson: false,
   };
 }

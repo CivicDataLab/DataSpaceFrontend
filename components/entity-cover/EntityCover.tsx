@@ -14,6 +14,7 @@ export type EntityCoverPublisher = {
   imageSrc: string | null;
   imageAlt: string;
   kindLabel: string;
+  isPerson: boolean;
 };
 
 export type EntityCoverMeta = {
@@ -29,6 +30,10 @@ type EntityCoverProps = {
   imageAlt: string;
   publisher?: EntityCoverPublisher | null;
   meta?: EntityCoverMeta[];
+  /** Show the whole cover image instead of cropping it to fill. */
+  fitImages?: boolean;
+  /** Put the cover image on a light blue band; off leaves it transparent. */
+  showImageBackdrop?: boolean;
 };
 
 const META_ICON = {
@@ -47,6 +52,8 @@ export function EntityCover({
   imageAlt,
   publisher,
   meta = [],
+  fitImages = false,
+  showImageBackdrop = true,
 }: EntityCoverProps) {
   return (
     <>
@@ -80,7 +87,11 @@ export function EntityCover({
                     alt={publisher.imageAlt}
                     width={44}
                     height={44}
-                    className="h-11 w-11 rounded-full object-cover"
+                    className={
+                      publisher.isPerson
+                        ? 'h-11 w-11 rounded-full object-cover'
+                        : 'box-border h-11 w-11 rounded-full border-1 border-solid border-baseGraySlateSolid6 bg-surfaceDefault object-contain p-1'
+                    }
                   />
                 ) : (
                   <span
@@ -109,19 +120,35 @@ export function EntityCover({
       </section>
 
       {imageSrc ? (
-        <section className="bg-baseBlueSolid4">
+        <section
+          className={showImageBackdrop ? 'bg-baseBlueSolid4' : undefined}
+        >
           <div className={`${PAGE_GUTTER} py-8 sm:py-10`}>
-            <div className="relative aspect-[2/1] w-full overflow-hidden rounded-[18px] lg:aspect-[21/8]">
+            {fitImages ? (
+              // Natural size, so the rounded corners sit on the image itself.
               <Image
                 src={imageSrc}
                 alt={imageAlt}
-                fill
+                width={1152}
+                height={439}
                 sizes="(min-width: 1024px) 1152px, 100vw"
-                className="object-cover"
+                className="mx-auto block h-auto max-h-[540px] w-auto max-w-full rounded-[18px]"
                 unoptimized
                 priority
               />
-            </div>
+            ) : (
+              <div className="relative aspect-[2/1] w-full overflow-hidden rounded-[18px] lg:aspect-[21/8]">
+                <Image
+                  src={imageSrc}
+                  alt={imageAlt}
+                  fill
+                  sizes="(min-width: 1024px) 1152px, 100vw"
+                  className="object-cover"
+                  unoptimized
+                  priority
+                />
+              </div>
+            )}
           </div>
         </section>
       ) : null}
