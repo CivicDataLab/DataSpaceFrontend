@@ -8,6 +8,7 @@ import { Combobox, SectionCard, Select, TextField } from 'opub-ui';
 
 import { useDashboardStore } from '@/config/store';
 import { GraphQL } from '@/lib/api';
+import { submitForReview } from '../../../../provider-flow/review/use-review';
 import {
   emptyDetails,
   fileDisplayTitle,
@@ -187,6 +188,9 @@ function PublicationForm({
             );
           },
           connect: onConnect,
+          submit: rest.canPublish
+            ? undefined
+            : (id) => submitForReview(ownerArgs, 'PUBLICATION', id),
         },
         [
           publicationFileStep(session, file, {

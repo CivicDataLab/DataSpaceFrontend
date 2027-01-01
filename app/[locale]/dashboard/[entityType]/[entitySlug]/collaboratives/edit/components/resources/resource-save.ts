@@ -19,12 +19,16 @@ interface ResourceCalls<TInput> {
   update: (id: string, input: TInput) => Promise<void>;
   publish: (id: string) => Promise<void>;
   connect: (id: string) => Promise<void>;
+  /** Given to someone who may not publish: it replaces publish, after connect. */
+  submit?: (id: string) => Promise<void>;
 }
 
 /**
  * Save order for a publication or an event: create, fill, publish, connect.
  * Creating already sends every field, so the update only runs when the person
  * changed something before pressing Retry.
+ *
+ * With `calls.submit`, the order is create, fill, connect, submit for review.
  */
 export function publishFirstSteps<TInput>(
   session: SaveSession,
@@ -33,6 +37,19 @@ export function publishFirstSteps<TInput>(
   beforePublish: SaveStep[] = []
 ): SaveStep[] {
   const details = JSON.stringify(input);
+  const { submit } = calls;
+  const publish: SaveStep = {
+    name: 'publish',
+    run: async () => {
+      try {
+        await calls.publish(session.id);
+      } catch (error: unknown) {
+        if (isLostReply(error)) session.keep = true;
+        throw error;
+      }
+    },
+  };
+  const connect = connectStep(session, calls.connect);
   return [
     {
       name: 'create',
@@ -47,18 +64,9 @@ export function publishFirstSteps<TInput>(
       run: () => calls.update(session.id, input),
     },
     ...beforePublish,
-    {
-      name: 'publish',
-      run: async () => {
-        try {
-          await calls.publish(session.id);
-        } catch (error: unknown) {
-          if (isLostReply(error)) session.keep = true;
-          throw error;
-        }
-      },
-    },
-    connectStep(session, calls.connect),
+    ...(submit
+      ? [connect, { name: 'submit', run: () => submit(session.id) }]
+      : [publish, connect]),
   ];
 }
 

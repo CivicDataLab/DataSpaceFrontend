@@ -60,7 +60,9 @@ export function ResourceForm({
     >
       <div className="flex flex-col gap-4">
         <Text variant="bodyMd" as="p">
-          Saving publishes this {noun}. Anyone can then see it on the site.
+          {save.canPublish
+            ? `Saving publishes this ${noun}. Anyone can then see it on the site.`
+            : `Saving sends this ${noun} to your organisation admin for review. It is public once approved.`}
         </Text>
         {onReload ? (
           <div role="alert" className="flex flex-wrap items-center gap-3">

@@ -258,6 +258,8 @@ export interface AddDatasetSheetProps {
    * publishes the dataset once it is connected.
    */
   publishOnSave?: boolean;
+  /** With `publishOnSave`: takes the place of publishing, e.g. submit for review. */
+  onPublish?: (datasetId: string) => Promise<void>;
   /** Tags to choose from when `publishOnSave` is set. */
   tags?: DatasetSectorOption[];
 }
@@ -436,6 +438,7 @@ export function AddDatasetSheet({
   successMessage = 'Dataset created and added to this Use Case',
   descriptionPlaceholder = 'Briefly describe what this dataset contains and how it relates to this Use Case.',
   publishOnSave = false,
+  onPublish,
   tags = [],
 }: AddDatasetSheetProps): React.ReactElement {
   const { licenses } = useDatasetLicenses();
@@ -660,7 +663,8 @@ export function AddDatasetSheet({
             await onConnect(id);
             onAdded();
           },
-          publish: (id) => publishDataset(ownerArgs, id),
+          publish: (id) =>
+            onPublish ? onPublish(id) : publishDataset(ownerArgs, id),
         },
         progressRef.current
       );

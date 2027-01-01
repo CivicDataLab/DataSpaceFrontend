@@ -307,6 +307,7 @@ export const FetchCollaborativeReview = graphql(`
         id
         title
         urlSlug
+        status
         sectors {
           name
         }
@@ -319,6 +320,7 @@ export const FetchCollaborativeReview = graphql(`
         name
         urlSlug
         location
+        status
       }
       contactEmail
       status

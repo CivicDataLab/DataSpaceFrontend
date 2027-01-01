@@ -7,6 +7,7 @@ import { Combobox, SectionCard, TextField } from 'opub-ui';
 
 import { GraphQL } from '@/lib/api';
 import RichTextEditor from '@/components/RichTextEditor/RichTextEditor';
+import { submitForReview } from '../../../../provider-flow/review/use-review';
 import {
   isRichTextEmpty,
   serializeUseCaseContent,
@@ -166,6 +167,10 @@ function UseCaseSheetForm({
           },
           connect: onConnect,
           publish: async (useCaseId) => {
+            if (!rest.canPublish) {
+              await submitForReview(ownerArgs, 'USE_CASE', useCaseId);
+              return;
+            }
             const result = await GraphQL(publishUseCaseMutation, ownerArgs, {
               useCaseId,
             });

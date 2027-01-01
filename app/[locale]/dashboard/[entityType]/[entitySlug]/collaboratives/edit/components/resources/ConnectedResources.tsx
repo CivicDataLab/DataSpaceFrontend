@@ -89,7 +89,9 @@ export function ConnectedResources({
                   <ResourceText title={row.title} detail={row.subtitle} />
                   <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
                     {row.badge ? (
-                      <Badge status="warning">{row.badge}</Badge>
+                      <Badge status={row.badgeStatus ?? 'warning'}>
+                        {row.badge}
+                      </Badge>
                     ) : null}
                     <Button
                       kind="tertiary"

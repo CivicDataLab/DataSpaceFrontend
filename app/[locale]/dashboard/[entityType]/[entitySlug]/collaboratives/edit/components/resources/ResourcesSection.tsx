@@ -4,10 +4,16 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CollabDetailsQuery } from '@/gql/generated/graphql';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { SectionCard, Text, toast } from 'opub-ui';
+import { Button, SectionCard, Text, toast } from 'opub-ui';
 
 import { GraphQL } from '@/lib/api';
 import { useSettleSaveStatus } from '../../../../provider-flow/edit-status';
+import {
+  submitForReview,
+  useCanPublishHere,
+  useListingReviews,
+  usePublishAccess,
+} from '../../../../provider-flow/review/use-review';
 import { AddDatasetSheet } from '../../../../usecases/edit/components/AddDatasetSheet';
 import { errorMessage } from '../../collaborative-summary';
 import { useCollaborativeEditStatus } from '../../context';
@@ -21,7 +27,12 @@ import { AddPublicationSheet } from './AddPublicationSheet';
 import { AddResourceChooser } from './AddResourceChooser';
 import { AddUseCaseSheet } from './AddUseCaseSheet';
 import { ConnectedResources } from './ConnectedResources';
-import { connectedGroups, KIND_NAMES, type ResourceRow } from './resource-rows';
+import {
+  connectedGroups,
+  KIND_NAMES,
+  withReviewBadges,
+  type ResourceRow,
+} from './resource-rows';
 import styles from './resources-section.module.scss';
 import { ResourceSearch } from './ResourceSearch';
 import type { ResourceKind } from './types';
@@ -107,9 +118,20 @@ export function ResourcesSection({
     drawerWasOpen.current = drawer !== null;
   }, [drawer]);
 
+  const { canPublish, failed, retry } = useCanPublishHere();
+  const reviews = useListingReviews();
+  const { lock } = usePublishAccess({
+    itemType: 'COLLABORATIVE',
+    itemId: String(collaborative.id),
+    published: collaborative.status === 'PUBLISHED',
+  });
+
   // Links change only on a draft; the backend refuses anything else.
-  const editable = collaborative.status === 'DRAFT';
-  const groups = connectedGroups(collaborative);
+  const editable = collaborative.status === 'DRAFT' && lock !== 'pending';
+  const groups = withReviewBadges(
+    connectedGroups(collaborative),
+    reviews.state
+  );
   const busyKey = link.isLoading ? (link.variables?.row.key ?? null) : null;
 
   const sheetProps = (kind: ResourceKind) => ({
@@ -119,6 +141,8 @@ export function ResourcesSection({
     onConnect: (id: string) => changeLink('connect', kind, id),
     onAdded: () => void onChanged(),
     onBusy: setDrawerSaving,
+    // A drawer opens only once the answer is in.
+    canPublish: canPublish === true,
   });
 
   return (
@@ -128,7 +152,8 @@ export function ResourcesSection({
         title="Resources"
         description="Add or connect the datasets, use cases, and other resources associated with this Collaborative."
         actions={
-          editable
+          // The drawers publish or submit, so they wait to know which.
+          editable && canPublish !== undefined
             ? [
                 {
                   kind: 'neutral',
@@ -141,6 +166,16 @@ export function ResourcesSection({
         }
       >
         <div className="flex flex-col gap-5">
+          {editable && failed ? (
+            <div role="alert" className="flex flex-wrap items-center gap-3">
+              <Text color="critical">
+                Could not check whether you can publish here.
+              </Text>
+              <Button kind="tertiary" onClick={retry}>
+                Try again
+              </Button>
+            </div>
+          ) : null}
           {editable ? (
             <ResourceSearch
               key={searchRound}
@@ -160,8 +195,11 @@ export function ResourcesSection({
             />
           ) : (
             <Text as="p" color="subdued">
-              Resources can be changed only while this Collaborative is a draft.
-              Unpublish it first.
+              {lock === 'pending'
+                ? 'This Collaborative is in review. Withdraw it to change its resources.'
+                : lock === 'published'
+                  ? 'This Collaborative is published. Only an organisation admin can change its resources.'
+                  : 'Resources can be changed only while this Collaborative is a draft. Unpublish it first.'}
             </Text>
           )}
           <ConnectedResources
@@ -196,6 +234,11 @@ export function ResourcesSection({
           void tagsQuery.refetch();
         }}
         publishOnSave
+        onPublish={
+          canPublish
+            ? undefined
+            : (id) => submitForReview(ownerArgs, 'DATASET', id)
+        }
         sectors={
           sectorsQuery.data?.sectors?.map((sector) => ({
             label: sector.name,
@@ -208,9 +251,17 @@ export function ResourcesSection({
           []
         }
         connectedDatasetIds={[]}
-        intro="Create a dataset and connect it to this Collaborative. Saving publishes it publicly."
+        intro={
+          canPublish
+            ? 'Create a dataset and connect it to this Collaborative. Saving publishes it publicly.'
+            : 'Create a dataset and connect it to this Collaborative. Saving sends it to your organisation admin for review.'
+        }
         descriptionPlaceholder="Briefly describe what this dataset contains and how it relates to this Collaborative."
-        successMessage="Dataset published and added to this Collaborative"
+        successMessage={
+          canPublish
+            ? 'Dataset published and added to this Collaborative'
+            : 'Sent for review'
+        }
       />
       <AddPublicationSheet {...sheetProps('publication')} />
       <AddEventSheet {...sheetProps('event')} />
