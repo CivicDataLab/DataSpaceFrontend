@@ -55,7 +55,9 @@ export function ResourceForm({
       title={title}
       intro={intro}
       busy={saving}
-      submitLabel={error ? 'Retry' : submitLabel}
+      submitLabel={
+        error ? 'Retry' : save.canPublish ? submitLabel : 'Submit for review'
+      }
       onSubmit={onSubmit}
     >
       <div className="flex flex-col gap-4">
@@ -76,7 +78,7 @@ export function ResourceForm({
           ref={fieldsRef}
           disabled={saving || locked}
           inert={saving}
-          className="border-none m-0 flex min-w-0 flex-col gap-4 p-0 disabled:opacity-60"
+          className="m-0 flex min-w-0 flex-col gap-4 border-none p-0 disabled:opacity-60"
         >
           {children}
         </fieldset>
