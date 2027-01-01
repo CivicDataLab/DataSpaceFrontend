@@ -132,6 +132,7 @@ export const collaborativeDetailsQuery = graphql(`
       }
       publications {
         id
+        status
         urlSlug
         title
         description
@@ -163,6 +164,7 @@ export const collaborativeDetailsQuery = graphql(`
       }
       events {
         id
+        status
         urlSlug
         name
         location

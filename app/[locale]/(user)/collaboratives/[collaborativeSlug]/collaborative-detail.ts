@@ -88,9 +88,11 @@ export function collaborativeExploreData(
       (collaborative.useCases ?? []).filter(isPublished).map(useCaseRow)
     ),
     publications: withBase(
-      (collaborative.publications ?? []).map(publicationRow)
+      (collaborative.publications ?? []).filter(isPublished).map(publicationRow)
     ),
-    events: withBase((collaborative.events ?? []).map(eventRow)),
+    events: withBase(
+      (collaborative.events ?? []).filter(isPublished).map(eventRow)
+    ),
     datasets: withBase(
       (collaborative.datasets ?? []).filter(isPublished).map(datasetRow)
     ),
