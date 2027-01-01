@@ -107,7 +107,7 @@ export default function OrgDashboardLayout({ children }: DashboardLayoutProps) {
           {
             title: 'Reviews',
             href: `/dashboard/${params.entityType}/${params.entitySlug}/reviews`,
-            icon: 'check',
+            icon: 'checkmark',
           },
         ] satisfies SidebarNavItem[])
       : []),
