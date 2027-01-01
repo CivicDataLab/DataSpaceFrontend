@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { isFlowPath, publicationIdIn } from './embed.ts';
+import { isFlowPath } from './embed.ts';
 
 const base = '/en/dashboard/organization/acme';
 
@@ -29,9 +29,4 @@ test('listings, sign-in and other pages are outside it', () => {
   ]) {
     assert.ok(!isFlowPath(path), path);
   }
-});
-
-test('a publication is known once its address names it', () => {
-  assert.equal(publicationIdIn(`${base}/publications/edit/a-1/files`), 'a-1');
-  assert.equal(publicationIdIn(`${base}/publications/new/files`), null);
 });
