@@ -14,6 +14,7 @@ import { Loading } from '@/components/loading';
 import { DashboardNav } from '../../components/dashboard-nav';
 import { MobileDashboardNav } from '../../components/mobile-dashboard-nav';
 import styles from '../../components/styles.module.scss';
+import ActivityNotice from './activity/ActivityNotice';
 import { useActivityLogEnabled } from './activity/use-activity';
 import { useCanPublishHere } from './provider-flow/review/use-review';
 import { getOrgDetailsQryDoc, organizationDashboardQueryKey } from './schema';
@@ -217,7 +218,16 @@ export default function OrgDashboardLayout({ children }: DashboardLayoutProps) {
             items={orgSidebarNav}
           />
         </div>
-        <div className={cn(styles.Main)}>{children}</div>
+        <div className={cn(styles.Main)}>
+          {activityEnabled && currentUserId ? (
+            <ActivityNotice
+              key={params.entitySlug}
+              userId={String(currentUserId)}
+              slug={params.entitySlug}
+            />
+          ) : null}
+          {children}
+        </div>
       </div>
     </>
   );
