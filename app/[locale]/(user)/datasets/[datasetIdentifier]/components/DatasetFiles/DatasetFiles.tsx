@@ -16,7 +16,6 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { Button, Sheet, Spinner, Tooltip } from 'opub-ui';
 
-import { useDownloadHref } from '@/app/api/download/use-download-href';
 import { GraphQL } from '@/lib/api';
 import {
   buildFileTree,
@@ -267,7 +266,6 @@ const FilePreview = memo(function FilePreview({
   file: PreparedDatasetFile;
 }) {
   const previewCount = file.preview?.rows.length ?? 0;
-  const downloadHref = useDownloadHref();
 
   return (
     <div>
@@ -290,7 +288,7 @@ const FilePreview = memo(function FilePreview({
           {file.downloadHref ? (
             <Button
               kind="primary"
-              url={downloadHref(file.downloadHref)}
+              url={file.downloadHref}
               external={file.externalDownload}
               className="!inline-flex !h-9 !items-center !justify-center !gap-2 !rounded-[10px] !border-[0px] !bg-primaryBlue !px-3 !py-0 !text-center !font-primary !text-[14px] !font-medium !leading-2 !text-white hover:!bg-[#254c75]"
             >

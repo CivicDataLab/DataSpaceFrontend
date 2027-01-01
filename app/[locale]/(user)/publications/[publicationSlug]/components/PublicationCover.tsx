@@ -3,7 +3,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useDownloadHref } from '@/app/api/download/use-download-href';
 import {
   IconArrowUpRight,
   IconCalendarWeek,
@@ -54,7 +53,6 @@ export function PublicationCover({
 }: PublicationCoverProps) {
   const typeLabel = (resourceType || 'Publication').toLowerCase();
   const onlyFile = files.length === 1 ? files[0] : null;
-  const downloadHref = useDownloadHref();
   const topics = [
     ...sectors.map((name) => ({ name, filter: 'sectors' })),
     ...geographies.map((name) => ({ name, filter: 'geographies' })),
@@ -72,7 +70,7 @@ export function PublicationCover({
             {files.length > 0 ? (
               <Button
                 kind="primary"
-                url={downloadHref(onlyFile?.downloadHref ?? '#files-and-media')}
+                url={onlyFile?.downloadHref ?? '#files-and-media'}
                 external={Boolean(onlyFile?.downloadHref)}
                 className="!inline-flex !h-[44px] !items-center !justify-center !gap-2 !rounded-[10px] !bg-primaryBlue !px-6 !py-0 !text-[16px] !font-medium !leading-[24px] !text-white hover:!bg-[#234c74]"
               >

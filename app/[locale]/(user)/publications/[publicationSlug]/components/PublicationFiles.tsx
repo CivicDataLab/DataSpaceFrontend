@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { useDownloadHref } from '@/app/api/download/use-download-href';
 import {
   IconCirclePlay,
   IconDownload,
@@ -133,7 +132,6 @@ function MediaButton({
 }
 
 function MediaHeader({ item }: { item: PublicationMediaItem }) {
-  const downloadHref = useDownloadHref();
   const opensInBrowser =
     item.kind === 'file' && item.extension === 'PDF' && item.downloadHref;
 
@@ -157,7 +155,7 @@ function MediaHeader({ item }: { item: PublicationMediaItem }) {
       <div className="flex shrink-0 items-center gap-2">
         {opensInBrowser ? (
           <a
-            href={downloadHref(item.downloadHref ?? '')}
+            href={item.downloadHref ?? undefined}
             target="_blank"
             rel="noreferrer"
             className={OUTLINE_BUTTON}
@@ -168,7 +166,7 @@ function MediaHeader({ item }: { item: PublicationMediaItem }) {
         ) : null}
         {item.kind === 'file' && item.downloadHref ? (
           <a
-            href={downloadHref(item.downloadHref)}
+            href={item.downloadHref}
             target="_blank"
             rel="noreferrer"
             className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-[10px] bg-primaryBlue px-3 text-100 font-medium leading-[20px] text-white transition-colors hover:bg-[#234c74] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primaryBlue"
