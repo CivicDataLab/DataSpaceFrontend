@@ -14,6 +14,8 @@ import {
   ListingTitle,
   ProviderListingTable,
 } from '../provider-flow/ProviderListingTable';
+import type { ReviewState } from '../provider-flow/review/review-state';
+import { useListingReviews } from '../provider-flow/review/use-review';
 import {
   errorMessage,
   listingEmptyLabel,
@@ -105,8 +107,13 @@ const collaborativeColumns = [
     accessorKey: 'status',
     header: 'Status',
     meta: { optional: true },
-    cell: ({ row }: { row: { original: CollaborativeListingRow } }) => (
+    cell: ({
+      row,
+    }: {
+      row: { original: CollaborativeListingRow & { review?: ReviewState } };
+    }) => (
       <ListingStatus
+        review={row.original.review}
         published={row.original.status === CollaborativeStatus.Published}
         label={
           row.original.status === CollaborativeStatus.Published
@@ -130,6 +137,7 @@ export default function CollaborativePage() {
   const ownerArgs = listingOwner(entityType, entitySlug);
   const isValidParams = ownerArgs !== null;
 
+  const reviews = useListingReviews();
   const table = useProviderTable(
     COLLABORATIVE_TAB_KEYS,
     INITIAL_COLLABORATIVE_SORT
@@ -231,7 +239,10 @@ export default function CollaborativePage() {
 
   const rows = toCollaborativeRows(
     collaborativesQuery.data?.collaborativesTable.data ?? []
-  );
+  ).map((row) => ({
+    ...row,
+    review: reviews.state('COLLABORATIVE', row.id),
+  }));
 
   return (
     <ProviderListingTable
@@ -271,6 +282,9 @@ export default function CollaborativePage() {
               `/dashboard/${entityType}/${entitySlug}/collaboratives/edit/${row.id}`
             ),
           onUnpublish: () => unpublishMutation.mutate(row.id),
+          canPublish: reviews.canPublish,
+          review: reviews.state('COLLABORATIVE', row.id),
+          onWithdraw: () => reviews.withdraw('COLLABORATIVE', row.id),
           onDelete: () => deleteMutation.mutate(row.id),
         });
       }}

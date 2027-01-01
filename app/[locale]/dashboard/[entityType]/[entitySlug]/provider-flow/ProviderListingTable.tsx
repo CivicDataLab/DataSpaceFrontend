@@ -1,6 +1,11 @@
 'use client';
 
-import { IconEyeOff, IconPencil, IconTrash } from '@tabler/icons-react';
+import {
+  IconArrowBackUp,
+  IconEyeOff,
+  IconPencil,
+  IconTrash,
+} from '@tabler/icons-react';
 import {
   Badge,
   DataTable,
@@ -13,6 +18,11 @@ import {
 } from 'opub-ui';
 
 import styles from '../dataset/listing.module.scss';
+import {
+  listingActions,
+  listingBadge,
+  type ReviewState,
+} from './review/review-state';
 import { TABLE_PAGE_SIZE, useProviderTable } from './table-listing';
 
 type ListingTableState = ReturnType<typeof useProviderTable>;
@@ -123,32 +133,39 @@ export function ListingTitle({
 export function ListingStatus({
   published,
   label,
+  review,
 }: {
   published: boolean;
   label: string;
+  review?: ReviewState;
 }) {
-  return <Badge status={published ? 'success' : 'warning'}>{label}</Badge>;
+  const badge = listingBadge(published, label, review);
+  return <Badge status={badge.status}>{badge.label}</Badge>;
 }
 
 export function listingRowActions({
   published,
   title,
   noun,
+  canPublish,
+  review,
   onEdit,
   onUnpublish,
+  onWithdraw,
   onDelete,
 }: {
   published: boolean;
   title: string;
   noun: string;
+  canPublish: boolean | undefined;
+  review?: ReviewState;
   onEdit: () => void;
   onUnpublish: () => void;
+  onWithdraw: () => void;
   onDelete: () => void;
 }): DataTableRowAction[] {
-  const actions: DataTableRowAction[] = [];
-
-  if (published) {
-    actions.push({
+  const actions: Record<string, DataTableRowAction> = {
+    unpublish: {
       key: 'unpublish',
       icon: IconEyeOff,
       color: 'critical',
@@ -158,27 +175,33 @@ export function listingRowActions({
         title: `Unpublish ${noun}?`,
         children: `Unpublishing "${title}" will move it back to draft.`,
       },
-    });
-  } else {
-    actions.push({
+    },
+    edit: {
       key: 'edit',
       icon: IconPencil,
       label: `Edit ${title}`,
       onClick: onEdit,
-    });
-  }
-
-  actions.push({
-    key: 'delete',
-    icon: IconTrash,
-    label: 'Delete',
-    destructive: true,
-    onClick: onDelete,
-    alert: {
-      title: `Delete ${noun}?`,
-      children: `Deleting "${title}" will permanently remove it. This action cannot be undone.`,
     },
-  });
+    withdraw: {
+      key: 'withdraw',
+      icon: IconArrowBackUp,
+      label: 'Withdraw',
+      onClick: onWithdraw,
+    },
+    delete: {
+      key: 'delete',
+      icon: IconTrash,
+      label: 'Delete',
+      destructive: true,
+      onClick: onDelete,
+      alert: {
+        title: `Delete ${noun}?`,
+        children: `Deleting "${title}" will permanently remove it. This action cannot be undone.`,
+      },
+    },
+  };
 
-  return actions;
+  return listingActions({ published, review, canPublish }).map(
+    (key) => actions[key]
+  );
 }

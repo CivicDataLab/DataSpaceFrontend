@@ -20,6 +20,7 @@ import {
 import {
   editLock,
   publishMode,
+  reviewKey,
   reviewsByItem,
   type ReviewItemType,
   type ReviewState,
@@ -128,4 +129,18 @@ export function useWithdrawReview(onChanged?: () => unknown) {
       },
     }
   );
+}
+
+/** What a listing needs to badge its rows and to choose their actions. */
+export function useListingReviews() {
+  const { canPublish } = useCanPublishHere();
+  const { byItem } = usePublishReviews();
+  const withdraw = useWithdrawReview();
+  return {
+    canPublish,
+    state: (itemType: ReviewItemType, itemId: string | number) =>
+      byItem.get(reviewKey(itemType, itemId))?.state,
+    withdraw: (itemType: ReviewItemType, itemId: string | number) =>
+      withdraw.mutate({ itemType, itemId: String(itemId) }),
+  };
 }

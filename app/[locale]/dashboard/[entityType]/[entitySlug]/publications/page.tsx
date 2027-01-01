@@ -14,6 +14,8 @@ import {
   ListingTitle,
   ProviderListingTable,
 } from '../provider-flow/ProviderListingTable';
+import type { ReviewState } from '../provider-flow/review/review-state';
+import { useListingReviews } from '../provider-flow/review/use-review';
 import {
   listingEmptyLabel,
   listingOwner,
@@ -80,8 +82,13 @@ const publicationColumns = [
     accessorKey: 'status',
     header: 'Status',
     meta: { optional: true },
-    cell: ({ row }: { row: { original: PublicationListingRow } }) => (
+    cell: ({
+      row,
+    }: {
+      row: { original: PublicationListingRow & { review?: ReviewState } };
+    }) => (
       <ListingStatus
+        review={row.original.review}
         published={row.original.status === PublicationStatus.Published}
         label={
           row.original.status === PublicationStatus.Published
@@ -105,6 +112,7 @@ export default function PublicationsPage() {
   const ownerArgs = listingOwner(entityType, entitySlug);
   const isValidParams = ownerArgs !== null;
 
+  const reviews = useListingReviews();
   const table = useProviderTable(
     PUBLICATION_TAB_KEYS,
     INITIAL_PUBLICATION_SORT
@@ -246,7 +254,10 @@ export default function PublicationsPage() {
 
   const rows = toPublicationRows(
     publicationsQuery.data?.publicationsTable.data ?? []
-  );
+  ).map((row) => ({
+    ...row,
+    review: reviews.state('PUBLICATION', row.id),
+  }));
 
   return (
     <ProviderListingTable
@@ -284,6 +295,9 @@ export default function PublicationsPage() {
               `/dashboard/${entityType}/${entitySlug}/publications/edit/${row.id}/files`
             ),
           onUnpublish: () => unpublishMutation.mutate(row.id),
+          canPublish: reviews.canPublish,
+          review: reviews.state('PUBLICATION', row.id),
+          onWithdraw: () => reviews.withdraw('PUBLICATION', row.id),
           onDelete: () => deleteMutation.mutate(row.id),
         });
       }}

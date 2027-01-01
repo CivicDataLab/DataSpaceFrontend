@@ -18,6 +18,8 @@ import {
   ListingTitle,
   ProviderListingTable,
 } from '../provider-flow/ProviderListingTable';
+import type { ReviewState } from '../provider-flow/review/review-state';
+import { useListingReviews } from '../provider-flow/review/use-review';
 import {
   errorMessage,
   listingEmptyLabel,
@@ -112,8 +114,13 @@ const aiModelColumns = [
     accessorKey: 'status',
     header: 'Status',
     meta: { optional: true },
-    cell: ({ row }: { row: { original: AIModelListingRow } }) => (
+    cell: ({
+      row,
+    }: {
+      row: { original: AIModelListingRow & { review?: ReviewState } };
+    }) => (
       <ListingStatus
+        review={row.original.review}
         published={row.original.status === AiModelStatus.Active}
         label={
           row.original.status === AiModelStatus.Active ? 'Published' : 'Draft'
@@ -135,6 +142,7 @@ export default function AIModelsPage() {
   const ownerArgs = listingOwner(entityType, entitySlug);
   const isValidParams = ownerArgs !== null;
 
+  const reviews = useListingReviews();
   const table = useProviderTable(AI_MODEL_TAB_KEYS, INITIAL_AI_MODEL_SORT);
   const facets = useListingFacets(entityType, entitySlug);
 
@@ -259,7 +267,12 @@ export default function AIModelsPage() {
     return null;
   }
 
-  const rows = toAIModelRows(modelsQuery.data?.aiModelsTable.data ?? []);
+  const rows = toAIModelRows(modelsQuery.data?.aiModelsTable.data ?? []).map(
+    (row) => ({
+      ...row,
+      review: reviews.state('AI_MODEL', row.id),
+    })
+  );
 
   return (
     <ProviderListingTable
@@ -297,6 +310,9 @@ export default function AIModelsPage() {
               `/dashboard/${entityType}/${entitySlug}/aimodels/edit/${row.id}`
             ),
           onUnpublish: () => unpublishMutation.mutate(row.id),
+          canPublish: reviews.canPublish,
+          review: reviews.state('AI_MODEL', row.id),
+          onWithdraw: () => reviews.withdraw('AI_MODEL', row.id),
           onDelete: () => deleteMutation.mutate(row.id),
         });
       }}

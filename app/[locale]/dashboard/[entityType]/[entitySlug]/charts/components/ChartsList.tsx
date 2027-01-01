@@ -14,6 +14,8 @@ import {
   ListingTitle,
   ProviderListingTable,
 } from '../../provider-flow/ProviderListingTable';
+import type { ReviewState } from '../../provider-flow/review/review-state';
+import { useListingReviews } from '../../provider-flow/review/use-review';
 import {
   errorMessage,
   listingEmptyLabel,
@@ -85,8 +87,13 @@ const chartColumns = [
     accessorKey: 'status',
     header: 'Status',
     meta: { optional: true },
-    cell: ({ row }: { row: { original: ChartListingRow } }) => (
+    cell: ({
+      row,
+    }: {
+      row: { original: ChartListingRow & { review?: ReviewState } };
+    }) => (
       <ListingStatus
+        review={row.original.review}
         published={row.original.status === ChartStatus.Published}
         label={
           row.original.status === ChartStatus.Published ? 'Published' : 'Draft'
@@ -108,6 +115,9 @@ function chartOwner(entityType?: string, entitySlug?: string) {
   return { [entityType]: entitySlug };
 }
 
+const chartReviewType = (row: { kind: ChartListingRow['kind'] }) =>
+  row.kind === 'TypeResourceChartImage' ? 'CHART_IMAGE' : 'CHART';
+
 const ChartsList = () => {
   const router = useRouter();
   const params = useParams<{ entityType?: string; entitySlug?: string }>();
@@ -116,6 +126,7 @@ const ChartsList = () => {
   const ownerArgs = chartOwner(entityType, entitySlug);
   const isValidParams = ownerArgs !== null;
 
+  const reviews = useListingReviews();
   const table = useProviderTable(CHART_TAB_KEYS, INITIAL_CHART_SORT);
 
   const chartsQuery = useQuery(
@@ -231,7 +242,12 @@ const ChartsList = () => {
   }
 
   const chartsBase = chartsBasePath(entityType, entitySlug);
-  const rows = toChartRows(chartsQuery.data?.chartsTable.data ?? []);
+  const rows = toChartRows(chartsQuery.data?.chartsTable.data ?? []).map(
+    (row) => ({
+      ...row,
+      review: reviews.state(chartReviewType(row), row.id),
+    })
+  );
   const filterConfig: ColumnFilterConfig[] = [
     {
       columnId: 'dataset',
@@ -271,6 +287,9 @@ const ChartsList = () => {
           published,
           title: row.name,
           noun: 'chart',
+          canPublish: reviews.canPublish,
+          review: reviews.state(chartReviewType(row), row.id),
+          onWithdraw: () => reviews.withdraw(chartReviewType(row), row.id),
           onEdit: () =>
             router.push(
               isImage
