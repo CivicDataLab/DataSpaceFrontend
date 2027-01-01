@@ -45,11 +45,11 @@ const columns = [
     searchable: true,
     meta: { truncate: true },
     cell: ({ row }: { row: { original: MemberRow } }) => (
-      <span className="flex min-w-0 items-center gap-2">
+      <span className="flex max-w-40 flex-col items-start md:max-w-none md:flex-row md:items-center md:gap-2">
         <Link
           href={`?member=${encodeURIComponent(row.original.id)}`}
           title={row.original.name}
-          className="min-w-0 truncate text-textInteractive underline"
+          className="max-w-full truncate text-textInteractive underline"
         >
           {row.original.name}
         </Link>

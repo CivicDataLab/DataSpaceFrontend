@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { IconX } from '@tabler/icons-react';
-import { Text } from 'opub-ui';
+import { IconButton, Text } from 'opub-ui';
 
 import { noticeKey } from './activity';
 
@@ -40,10 +40,11 @@ export default function ActivityNotice({
           Privacy Policy
         </Link>
       </Text>
-      <button
-        type="button"
+      <IconButton
+        className="shrink-0"
+        size="slim"
+        icon={IconX}
         aria-label="Dismiss"
-        className="border-0 shrink-0 cursor-pointer bg-transparent p-1"
         onClick={() => {
           try {
             localStorage.setItem(key, '1');
@@ -53,8 +54,8 @@ export default function ActivityNotice({
           setHidden(true);
         }}
       >
-        <IconX size={18} />
-      </button>
+        Dismiss
+      </IconButton>
     </div>
   );
 }
