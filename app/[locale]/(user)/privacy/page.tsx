@@ -44,7 +44,7 @@ const Privacy = () => {
         <div className="flex flex-col gap-2">
           <Text variant="heading2xl">Privacy Policy</Text>
           <Text variant="bodyMd" color="subdued">
-            Last updated: Aug 11, 2026
+            Last updated: Jan 2, 2027
           </Text>
         </div>
         <div className="flex flex-col gap-4 pt-4 lg:gap-6 lg:pt-6">
@@ -164,6 +164,28 @@ const Privacy = () => {
               are retained for a minimum of one year under Rule 8 of the DPDP
               Rules, 2025, made under the DPDP Act, 2023, then erased unless
               other laws require longer retention.
+            </Text>
+          </div>
+
+          <div className="flex flex-col gap-3">
+            <Text variant="headingLg">Organisation activity log</Text>
+            <Text
+              variant="headingLg"
+              fontWeight="regular"
+              className="leading-5"
+            >
+              Where an organisation’s activity log is on, we record what its
+              members do in it: their actions, the names of the items, the names
+              of the fields they changed, the times, and downloads of its
+              datasets. The organisation’s admins can see and download this
+              record; downloads by people outside the organisation are shown to
+              them only as a count. It is kept for 12 months. No IP address is
+              kept in it. To ask for your own record, or to complain about it,
+              write to{' '}
+              <a className="underline" href="mailto:legal@civicdatalab.in">
+                legal@civicdatalab.in
+              </a>
+              .
             </Text>
           </div>
 
