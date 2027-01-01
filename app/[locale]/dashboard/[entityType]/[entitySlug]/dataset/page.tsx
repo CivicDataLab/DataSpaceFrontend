@@ -20,6 +20,8 @@ import {
   ListingTitle,
   ProviderListingTable,
 } from '../provider-flow/ProviderListingTable';
+import type { ReviewState } from '../provider-flow/review/review-state';
+import { useListingReviews } from '../provider-flow/review/use-review';
 import {
   errorMessage,
   listingEmptyLabel,
@@ -87,7 +89,7 @@ const unpublishDatasetMutationDoc = graphql(`
 `);
 
 interface DatasetTableCell {
-  row: { original: DatasetListingRow };
+  row: { original: DatasetListingRow & { review?: ReviewState } };
 }
 
 const datasetColumns = [
@@ -128,6 +130,7 @@ const datasetColumns = [
     meta: { optional: true },
     cell: ({ row }: DatasetTableCell) => (
       <ListingStatus
+        review={row.original.review}
         published={row.original.status === DatasetStatus.Published}
         label={
           row.original.status === DatasetStatus.Published
@@ -153,6 +156,7 @@ export default function DatasetPage() {
   const isValidParams = ownerArgs !== null;
 
   const [isTypeModalOpen, setIsTypeModalOpen] = useState(false);
+  const reviews = useListingReviews();
   const table = useProviderTable(DATASET_TAB_KEYS, INITIAL_DATASET_SORT);
   const facets = useListingFacets(entityType, entitySlug);
 
@@ -261,7 +265,12 @@ export default function DatasetPage() {
     return null;
   }
 
-  const rows = toListingRows(datasetsQuery.data?.datasetsTable.data ?? []);
+  const rows = toListingRows(datasetsQuery.data?.datasetsTable.data ?? []).map(
+    (row) => ({
+      ...row,
+      review: reviews.state('DATASET', row.id),
+    })
+  );
 
   return (
     <>
@@ -299,6 +308,9 @@ export default function DatasetPage() {
               ),
             onUnpublish: () =>
               unpublishDatasetMutation.mutate({ datasetId: row.id }),
+            canPublish: reviews.canPublish,
+            review: reviews.state('DATASET', row.id),
+            onWithdraw: () => reviews.withdraw('DATASET', row.id),
             onDelete: () => deleteDatasetMutation.mutate({ datasetId: row.id }),
           })
         }

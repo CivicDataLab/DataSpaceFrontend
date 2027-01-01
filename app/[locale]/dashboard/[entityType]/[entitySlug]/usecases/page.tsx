@@ -20,6 +20,8 @@ import {
   ListingTitle,
   ProviderListingTable,
 } from '../provider-flow/ProviderListingTable';
+import type { ReviewState } from '../provider-flow/review/review-state';
+import { useListingReviews } from '../provider-flow/review/use-review';
 import {
   errorMessage,
   listingEmptyLabel,
@@ -115,8 +117,13 @@ const useCaseColumns = [
     accessorKey: 'status',
     header: 'Status',
     meta: { optional: true },
-    cell: ({ row }: { row: { original: UseCaseListingRow } }) => (
+    cell: ({
+      row,
+    }: {
+      row: { original: UseCaseListingRow & { review?: ReviewState } };
+    }) => (
       <ListingStatus
+        review={row.original.review}
         published={row.original.status === UseCaseStatus.Published}
         label={
           row.original.status === UseCaseStatus.Published
@@ -140,6 +147,7 @@ export default function UseCasesPage() {
   const ownerArgs = listingOwner(entityType, entitySlug);
   const isValidParams = ownerArgs !== null;
 
+  const reviews = useListingReviews();
   const table = useProviderTable(USE_CASE_TAB_KEYS, INITIAL_USE_CASE_SORT);
   const facets = useListingFacets(entityType, entitySlug);
 
@@ -242,7 +250,12 @@ export default function UseCasesPage() {
     return null;
   }
 
-  const rows = toUseCaseRows(useCasesQuery.data?.useCasesTable.data ?? []);
+  const rows = toUseCaseRows(useCasesQuery.data?.useCasesTable.data ?? []).map(
+    (row) => ({
+      ...row,
+      review: reviews.state('USE_CASE', row.id),
+    })
+  );
 
   return (
     <ProviderListingTable
@@ -280,6 +293,9 @@ export default function UseCasesPage() {
               `/dashboard/${entityType}/${entitySlug}/usecases/edit/${row.id}`
             ),
           onUnpublish: () => unpublishMutation.mutate(row.id),
+          canPublish: reviews.canPublish,
+          review: reviews.state('USE_CASE', row.id),
+          onWithdraw: () => reviews.withdraw('USE_CASE', row.id),
           onDelete: () => deleteMutation.mutate(row.id),
         });
       }}
