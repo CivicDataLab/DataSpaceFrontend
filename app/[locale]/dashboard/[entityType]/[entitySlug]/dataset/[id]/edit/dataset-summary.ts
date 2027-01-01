@@ -23,6 +23,7 @@ export const datasetSummaryQueryDoc = graphql(`
       title
       created
       datasetType
+      status
       description
       license
       tags {

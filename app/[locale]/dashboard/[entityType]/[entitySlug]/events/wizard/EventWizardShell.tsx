@@ -23,6 +23,7 @@ export function EventWizardShell({
   onStepClick,
   setStepShowErrors,
   children,
+  notice,
 }: {
   title: string;
   titlePending?: boolean;
@@ -34,6 +35,7 @@ export function EventWizardShell({
   onStepClick: (step: number) => void;
   setStepShowErrors: (show: boolean) => void;
   children: ReactNode;
+  notice?: ReactNode;
 }) {
   const steps: StepperItem[] = [
     {
@@ -67,6 +69,7 @@ export function EventWizardShell({
       steps={steps}
       currentStep={currentStep}
       onStepClick={onStepClick}
+      notice={notice}
       showNavigation={currentStep !== 2}
       footer={
         <div className="border ml-3 flex w-fit items-center gap-2 rounded-full border-1 border-solid border-baseGraySlateSolid6 bg-surfaceDefault px-2 py-1">

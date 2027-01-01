@@ -16,6 +16,8 @@ import { WizardFrame } from '@/app/[locale]/dashboard/[entityType]/[entitySlug]/
 import { wizardStepContent } from '@/app/[locale]/dashboard/[entityType]/[entitySlug]/provider-flow/step-content';
 import { Icons } from '@/components/icons';
 import { GraphQL } from '@/lib/api';
+import { EditLockNotice } from '../../../../provider-flow/review/EditLockNotice';
+import { usePublishAccess } from '../../../../provider-flow/review/use-review';
 import { useDatasetEditStatus } from '../context';
 import {
   datasetSummaryQueryDoc,
@@ -115,6 +117,12 @@ export function EditLayout({ children, params }: LayoutProps) {
     }
   }, [dataset, pathItem, setFilesCompleted, setMetadataCompleted]);
 
+  const { lock } = usePublishAccess({
+    itemType: 'DATASET',
+    itemId: routerParams.id,
+    published: dataset?.status === 'PUBLISHED',
+  });
+
   const { mutate: saveTitle } = useMutation(
     (title: string) =>
       GraphQL(
@@ -172,7 +180,8 @@ export function EditLayout({ children, params }: LayoutProps) {
   const handleStepClick = (step: number) => {
     const nextPath = PATH_BY_STEP[step];
     if (!nextPath || nextPath === pathItem) return;
-    void runBeforeNavigateHandler().then(() => {
+    // Nothing to save on a locked item, and the refusal would block the step.
+    void (lock ? Promise.resolve() : runBeforeNavigateHandler()).then(() => {
       router.push(`${stepBase}/${nextPath}`);
     });
   };
@@ -225,7 +234,8 @@ export function EditLayout({ children, params }: LayoutProps) {
       untitledLabel="Untitled dataset"
       titlePending={!getDatasetTitleRes.isFetched}
       titleFieldName="datasetTitle"
-      onTitleSave={(nextTitle) => saveTitle(nextTitle)}
+      onTitleSave={lock ? undefined : (nextTitle) => saveTitle(nextTitle)}
+      notice={<EditLockNotice lock={lock} noun="dataset" />}
       goBackURL={goBackURL}
       status={status}
       stepperClassName={styles.datasetStepper}

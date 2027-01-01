@@ -5,6 +5,8 @@ import { useParams, usePathname, useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 
 import { GraphQL } from '@/lib/api';
+import { EditLockNotice } from '../../provider-flow/review/EditLockNotice';
+import { usePublishAccess } from '../../provider-flow/review/use-review';
 import { ChartWizardShell } from './ChartWizardShell';
 import { useChartEditStatus } from './context';
 import { chartImageDetailsDoc, chartWizardDetailsDoc } from './documents';
@@ -66,11 +68,20 @@ export function ChartEditFrame({
   const titlePending =
     kind === 'viz' ? !vizQuery.isFetched : !imageQuery.isFetched;
 
+  const { lock } = usePublishAccess({
+    itemType: kind === 'viz' ? 'CHART' : 'CHART_IMAGE',
+    itemId: id ?? '',
+    published:
+      (kind === 'viz'
+        ? vizQuery.data?.resourceChart?.status
+        : imageQuery.data?.resourceChartImage?.status) === 'PUBLISHED',
+  });
+
   const handleStepClick = (step: number) => {
     const nextPath = step === 2 ? 'publish' : 'build';
     const destination = `${editBase}/${nextPath}`;
     if (pathname?.includes(`/${nextPath}`)) return;
-    void runBeforeNavigateHandler()
+    void (lock ? Promise.resolve(true) : runBeforeNavigateHandler())
       .then((shouldContinue) => {
         if (shouldContinue === false) return;
         router.push(destination);
@@ -84,7 +95,8 @@ export function ChartEditFrame({
     <ChartWizardShell
       title={titleOverride ?? loadedTitle ?? ''}
       titlePending={titlePending && !titleOverride}
-      onTitleSave={saveTitle}
+      onTitleSave={lock ? undefined : saveTitle}
+      notice={<EditLockNotice lock={lock} noun="chart" />}
       goBackURL={chartsBasePath(params.entityType, params.entitySlug)}
       status={status}
       currentStep={currentStep}

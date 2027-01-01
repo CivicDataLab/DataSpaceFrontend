@@ -12,6 +12,8 @@ import { Stepper, toast } from 'opub-ui';
 import type { StepperItem } from 'opub-ui';
 
 import { GraphQL } from '@/lib/api';
+import { EditLockNotice } from '../../provider-flow/review/EditLockNotice';
+import { usePublishAccess } from '../../provider-flow/review/use-review';
 import { wizardStepContent } from '../../provider-flow/step-content';
 import { usePublicationDraft } from '../context';
 import styles from '../edit.module.scss';
@@ -97,6 +99,12 @@ export function PublicationWizard({
   const hasBlocks =
     (publication?.blocks?.length ?? 0) > 0 || pendingBlocks.length > 0;
 
+  const { lock } = usePublishAccess({
+    itemType: 'PUBLICATION',
+    itemId: publicationId ?? '',
+    published: publication?.status === 'PUBLISHED',
+  });
+
   const { mutate: saveTitle } = useMutation(
     (nextTitle: string) =>
       GraphQL(
@@ -138,7 +146,7 @@ export function PublicationWizard({
   const handleStepClick = (step: number) => {
     const nextPath = PATH_BY_STEP[step];
     if (!nextPath || nextPath === pathItem) return;
-    void runBeforeNavigateHandler()
+    void (lock ? Promise.resolve(undefined) : runBeforeNavigateHandler())
       .then((result) => {
         const id = result?.id || publicationId;
         const resolvedStep = result?.step ?? step;
@@ -187,14 +195,19 @@ export function PublicationWizard({
         titlePending={mode === 'edit' && !editorQuery.isFetched}
         goBackURL={goBackURL}
         status={status}
-        onTitleSave={(nextTitle) => {
-          if (mode === 'new') {
-            setDetails((current) => ({ ...current, title: nextTitle }));
-            return;
-          }
-          saveTitle(nextTitle);
-        }}
+        onTitleSave={
+          lock
+            ? undefined
+            : (nextTitle) => {
+                if (mode === 'new') {
+                  setDetails((current) => ({ ...current, title: nextTitle }));
+                  return;
+                }
+                saveTitle(nextTitle);
+              }
+        }
       />
+      <EditLockNotice lock={lock} noun="publication" />
       <Stepper
         className={styles.publicationStepper}
         steps={steps}

@@ -2,9 +2,12 @@
 
 import { ReactNode } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
+import { EventStatus } from '@/gql/generated/graphql';
 import { useQuery } from '@tanstack/react-query';
 
 import { GraphQL } from '@/lib/api';
+import { EditLockNotice } from '../../provider-flow/review/EditLockNotice';
+import { usePublishAccess } from '../../provider-flow/review/use-review';
 import {
   emptyEventDraft,
   entityHeaders,
@@ -62,11 +65,17 @@ export function EventEditFrame({ children }: { children: ReactNode }) {
 
   const loadedName = eventQuery.data?.event?.name ?? '';
 
+  const { lock } = usePublishAccess({
+    itemType: 'EVENT',
+    itemId: params.id,
+    published: eventQuery.data?.event?.status === EventStatus.Published,
+  });
+
   const handleStepClick = (step: number) => {
     const nextPath = step === 2 ? 'preview' : 'details';
     const destination = `${editBase}/${nextPath}`;
     if (pathname?.includes(`/${nextPath}`)) return;
-    void runBeforeNavigateHandler()
+    void (lock ? Promise.resolve(true) : runBeforeNavigateHandler())
       .then((shouldContinue) => {
         if (shouldContinue === false) return;
         router.push(destination);
@@ -80,7 +89,8 @@ export function EventEditFrame({ children }: { children: ReactNode }) {
     <EventWizardShell
       title={titleOverride ?? loadedName}
       titlePending={!eventQuery.isFetched && !titleOverride}
-      onTitleSave={saveTitle}
+      onTitleSave={lock ? undefined : saveTitle}
+      notice={<EditLockNotice lock={lock} noun="event" />}
       goBackURL={eventsBasePath(params.entityType, params.entitySlug)}
       status={status}
       currentStep={currentStep}
