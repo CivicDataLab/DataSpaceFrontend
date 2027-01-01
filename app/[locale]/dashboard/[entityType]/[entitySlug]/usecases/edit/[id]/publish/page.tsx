@@ -28,6 +28,7 @@ import { mediaUrl } from '@/lib/utils';
 import MediaImage from '@/components/MediaImage';
 import { errorMessage } from '../../../../collaboratives/edit/collaborative-summary';
 import { requireItemId } from '../../../../collaboratives/edit/components/resources/resource-save';
+import { PublishControl } from '../../../../provider-flow/review/PublishControl';
 import {
   ContentBlocksRenderer,
   editAction,
@@ -447,17 +448,27 @@ export default function PublishPage() {
       </div>
 
       <div className="flex flex-col items-center gap-3 rounded-2 border-1 border-solid border-borderSubdued p-4">
-        <Button
-          className="w-1/3 rounded-2 bg-[var(--primary)] py-2 hover:bg-[#0b2540]"
-          disabled={!ready}
-          loading={publishing}
-          onClick={() => mutate()}
+        <PublishControl
+          itemType="USE_CASE"
+          itemId={params.id}
+          noun="use case"
+          published={useCase?.status === 'PUBLISHED'}
+          ready={ready}
+          onChanged={reviewQuery.refetch}
+          buttonClassName="w-1/3 min-w-fit rounded-2 bg-[var(--primary)] py-2 hover:bg-[#0b2540]"
         >
-          <span className="flex items-center justify-center gap-2 font-bold">
-            Publish Use Case
-            <IconSend size={20} strokeWidth={1.5} />
-          </span>
-        </Button>
+          <Button
+            className="w-1/3 rounded-2 bg-[var(--primary)] py-2 hover:bg-[#0b2540]"
+            disabled={!ready}
+            loading={publishing}
+            onClick={() => mutate()}
+          >
+            <span className="flex items-center justify-center gap-2 font-bold">
+              Publish Use Case
+              <IconSend size={20} strokeWidth={1.5} />
+            </span>
+          </Button>
+        </PublishControl>
       </div>
 
       <div>

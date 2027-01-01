@@ -19,6 +19,8 @@ import { Button, SectionCard, Spinner, Tag, Text, toast } from 'opub-ui';
 import { GraphQL } from '@/lib/api';
 import { publicHref } from '@/lib/public-link';
 import { RichTextRenderer } from '@/components/RichTextRenderer';
+import { requireSuccess } from '../../../../collaboratives/edit/components/resources/resource-save';
+import { PublishControl } from '../../../../provider-flow/review/PublishControl';
 import {
   isAccessMethodComplete,
   languageList,
@@ -79,6 +81,13 @@ const UpdateAIModelStatusMutation = graphql(`
   mutation updateAIModelStatus($input: UpdateAIModelInput!) {
     updateAiModel(input: $input) {
       success
+      errors {
+        nonFieldErrors
+        fieldErrors {
+          field
+          messages
+        }
+      }
       data {
         id
         status
@@ -236,10 +245,10 @@ export default function PublishPage() {
   const isPublished = model?.status === 'ACTIVE' && model?.isPublic;
 
   const { mutate, isLoading: updateLoading } = useMutation(
-    (
+    async (
       mutationData: Pick<UpdateAiModelInput, 'status' | 'isPublic' | 'isActive'>
-    ) =>
-      GraphQL(
+    ) => {
+      const { updateAiModel } = await GraphQL(
         UpdateAIModelStatusMutation,
         {
           [params.entityType]: params.entitySlug,
@@ -250,7 +259,9 @@ export default function PublishPage() {
             ...mutationData,
           },
         }
-      ),
+      );
+      requireSuccess(updateAiModel, 'Unable to change this model right now.');
+    },
     {}
   );
 
@@ -611,22 +622,31 @@ export default function PublishPage() {
         {/* <Text variant="bodySm" color="subdued">
           Publishing happens from inside the preview.
         </Text> */}
-        <Text color="subdued">
-          {isPublished
-            ? 'This AI Model is published and available publicly.'
-            : 'This AI Model is not yet published. Please publish it to make it available publicly.'}
-        </Text>
-        <Button
-          kind="primary"
-          disabled={!isPublished && !ready}
-          loading={updateLoading}
-          onClick={handlePublish}
+        <PublishControl
+          itemType="AI_MODEL"
+          itemId={params.id}
+          noun="AI model"
+          published={Boolean(isPublished)}
+          ready={ready}
+          onChanged={refetch}
         >
-          <span className="font-semibold flex items-center justify-center gap-2">
-            {isPublished ? 'Unpublish' : 'Publish AI Model'}
-            <IconSend size={24} strokeWidth={1.5} className="pb-1" />
-          </span>
-        </Button>
+          <Text color="subdued">
+            {isPublished
+              ? 'This AI Model is published and available publicly.'
+              : 'This AI Model is not yet published. Please publish it to make it available publicly.'}
+          </Text>
+          <Button
+            kind="primary"
+            disabled={!isPublished && !ready}
+            loading={updateLoading}
+            onClick={handlePublish}
+          >
+            <span className="font-semibold flex items-center justify-center gap-2">
+              {isPublished ? 'Unpublish' : 'Publish AI Model'}
+              <IconSend size={24} strokeWidth={1.5} className="pb-1" />
+            </span>
+          </Button>
+        </PublishControl>
       </div>
 
       <div>

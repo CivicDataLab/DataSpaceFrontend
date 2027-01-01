@@ -11,6 +11,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, SectionCard, Spinner, Text, toast } from 'opub-ui';
 
 import { GraphQL } from '@/lib/api';
+import { PublishControl } from '../../../../provider-flow/review/PublishControl';
+import { usePublishAccess } from '../../../../provider-flow/review/use-review';
 import {
   entityHeaders,
   errorText,
@@ -63,6 +65,11 @@ export default function EventPreviewPage() {
   const embed = draft ? parseLumaEmbed(draft.lumaEmbed) : null;
   const ready = draft ? isEventComplete(draft) : false;
   const published = event?.status === EventStatus.Published;
+  const { lock } = usePublishAccess({
+    itemType: 'EVENT',
+    itemId: params.id,
+    published,
+  });
 
   useEffect(() => {
     if (!event || hydrated.current) return;
@@ -222,22 +229,31 @@ export default function EventPreviewPage() {
       </div>
 
       <div className="rounded-3 border-1 border-solid border-borderSubdued px-4 py-6 text-center">
-        <Text color="subdued">
-          {published
-            ? 'This event is published and available publicly.'
-            : 'This event is not yet published. Publish it to make it available publicly.'}
-        </Text>
-        <div className="mt-4 flex justify-center">
-          <Button
-            kind="primary"
-            loading={publishing}
-            disabled={!ready || publishing || published}
-            onClick={() => void publish()}
-            icon={<IconSend size={16} />}
-          >
-            {published ? 'Published' : 'Publish'}
-          </Button>
-        </div>
+        <PublishControl
+          itemType="EVENT"
+          itemId={params.id}
+          noun="event"
+          published={published}
+          ready={ready}
+          onChanged={editorQuery.refetch}
+        >
+          <Text color="subdued">
+            {published
+              ? 'This event is published and available publicly.'
+              : 'This event is not yet published. Publish it to make it available publicly.'}
+          </Text>
+          <div className="mt-4 flex justify-center">
+            <Button
+              kind="primary"
+              loading={publishing}
+              disabled={!ready || publishing || published}
+              onClick={() => void publish()}
+              icon={<IconSend size={16} />}
+            >
+              {published ? 'Published' : 'Publish'}
+            </Button>
+          </div>
+        </PublishControl>
       </div>
 
       <div className="flex items-center justify-between border-t-1 border-solid border-borderSubdued pt-4">
@@ -247,7 +263,7 @@ export default function EventPreviewPage() {
         >
           Previous
         </Button>
-        {published ? null : (
+        {published || lock ? null : (
           <Button
             kind="secondary"
             loading={saving}

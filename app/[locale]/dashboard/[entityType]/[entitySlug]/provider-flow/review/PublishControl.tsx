@@ -41,6 +41,8 @@ interface PublishControlProps {
   before?: () => Promise<unknown>;
   /** Loads the item again after its review or status changed. */
   onChanged: () => unknown;
+  /** For pages whose Publish button has its own look, so these match it. */
+  buttonClassName?: string;
   /** The page's own Publish button, shown to those who may publish. */
   children: ReactNode;
 }
@@ -57,6 +59,7 @@ export function PublishControl({
   ready,
   before,
   onChanged,
+  buttonClassName,
   children,
 }: PublishControlProps) {
   const { headers } = useReviewOwner();
@@ -109,7 +112,7 @@ export function PublishControl({
 
   if (mode === 'error') {
     return (
-      <div role="alert" className="flex flex-col items-center gap-3">
+      <div role="alert" className="flex w-full flex-col items-center gap-3">
         <Text color="critical">
           Could not check whether you can publish here.
         </Text>
@@ -133,7 +136,7 @@ export function PublishControl({
 
   if (mode === 'approve' && review) {
     return (
-      <div className="flex flex-col items-center gap-3">
+      <div className="flex w-full flex-col items-center gap-3">
         {badge ? <Badge status={badge.status}>{badge.label}</Badge> : null}
         <Text color="subdued" alignment="center">
           Submitted by {review.submittedByName} on{' '}
@@ -148,6 +151,7 @@ export function PublishControl({
           />
           <Button
             kind="primary"
+            className={buttonClassName}
             disabled={!ready}
             loading={approve.isLoading}
             onClick={() => approve.mutate(review.id)}
@@ -162,7 +166,7 @@ export function PublishControl({
 
   if (mode === 'in-review') {
     return (
-      <div className="flex flex-col items-center gap-3">
+      <div className="flex w-full flex-col items-center gap-3">
         {badge ? <Badge status={badge.status}>{badge.label}</Badge> : null}
         <Text color="subdued" alignment="center">
           An organisation admin has to approve this {noun} before it is public.
@@ -180,7 +184,7 @@ export function PublishControl({
   }
 
   return (
-    <div className="flex flex-col items-center gap-3">
+    <div className="flex w-full flex-col items-center gap-3">
       {mode === 'changes' && review ? (
         <div
           role="status"
@@ -203,6 +207,7 @@ export function PublishControl({
       )}
       <Button
         kind="primary"
+        className={buttonClassName}
         disabled={!ready}
         loading={submit.isLoading}
         onClick={() => submit.mutate()}

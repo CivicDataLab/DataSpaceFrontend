@@ -14,6 +14,8 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button, SectionCard, Spinner, Tag, Text, toast } from 'opub-ui';
 
 import { GraphQL } from '@/lib/api';
+import { PublishControl } from '../../provider-flow/review/PublishControl';
+import { usePublishAccess } from '../../provider-flow/review/use-review';
 import { editAction } from '../../usecases/edit/components/ContentBlocksRenderer';
 import { usePublicationDraft } from '../context';
 import { errorText, licenseLabel, mutationMessage } from '../model';
@@ -66,6 +68,11 @@ export function ReviewStep({ publicationId }: { publicationId: string }) {
   const publication = reviewQuery.data?.getPublication;
   const published = publication?.status === 'PUBLISHED';
   const headers = { [params.entityType]: params.entitySlug };
+  const { lock } = usePublishAccess({
+    itemType: 'PUBLICATION',
+    itemId: publicationId,
+    published,
+  });
   const listHref = `/dashboard/${params.entityType}/${params.entitySlug}/publications`;
 
   const publish = useMutation(
@@ -340,26 +347,35 @@ export function ReviewStep({ publicationId }: { publicationId: string }) {
       </SectionCard>
 
       <div className="flex flex-col items-center gap-3 rounded-3 border-1 border-solid border-borderSubdued px-6 py-8 text-center">
-        <Text color="subdued">
-          {published
-            ? 'This publication is published and available publicly.'
-            : 'This publication is not yet published. Publish it to make it available publicly.'}
-        </Text>
-        <Button
-          kind="primary"
-          disabled={!published && !ready}
-          loading={published ? unpublish.isLoading : publish.isLoading}
-          onClick={() => {
-            setStatus('loading');
-            if (published) unpublish.mutate();
-            else publish.mutate();
-          }}
+        <PublishControl
+          itemType="PUBLICATION"
+          itemId={publicationId}
+          noun="publication"
+          published={published}
+          ready={ready}
+          onChanged={reviewQuery.refetch}
         >
-          <span className="flex items-center justify-center gap-2 font-semibold">
-            {published ? 'Unpublish' : 'Publish Publication'}
-            <IconSend size={24} strokeWidth={1.5} className="pb-1" />
-          </span>
-        </Button>
+          <Text color="subdued">
+            {published
+              ? 'This publication is published and available publicly.'
+              : 'This publication is not yet published. Publish it to make it available publicly.'}
+          </Text>
+          <Button
+            kind="primary"
+            disabled={!published && !ready}
+            loading={published ? unpublish.isLoading : publish.isLoading}
+            onClick={() => {
+              setStatus('loading');
+              if (published) unpublish.mutate();
+              else publish.mutate();
+            }}
+          >
+            <span className="flex items-center justify-center gap-2 font-semibold">
+              {published ? 'Unpublish' : 'Publish Publication'}
+              <IconSend size={24} strokeWidth={1.5} className="pb-1" />
+            </span>
+          </Button>
+        </PublishControl>
       </div>
 
       <div className="flex items-center justify-between border-t-1 border-solid border-borderSubdued pt-4">
@@ -369,16 +385,18 @@ export function ReviewStep({ publicationId }: { publicationId: string }) {
         >
           Previous
         </Button>
-        <Button
-          kind="secondary"
-          variant="success"
-          onClick={() => {
-            setStatus('success');
-            toast('All changes saved');
-          }}
-        >
-          Save Changes
-        </Button>
+        {lock ? null : (
+          <Button
+            kind="secondary"
+            variant="success"
+            onClick={() => {
+              setStatus('success');
+              toast('All changes saved');
+            }}
+          >
+            Save Changes
+          </Button>
+        )}
       </div>
     </div>
   );
