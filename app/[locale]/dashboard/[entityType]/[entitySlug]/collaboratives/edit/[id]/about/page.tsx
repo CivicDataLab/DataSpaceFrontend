@@ -353,24 +353,31 @@ export default function AboutPage() {
     setAboutCompleted(isCollaborativeAboutComplete(form));
   }, [form, setAboutCompleted]);
 
-  const { mutateAsync: saveCollaborative, isLoading: savingCollaborative } =
-    useMutation(
-      (data: { data: CollaborativeInputPartial }) =>
-        GraphQL(UpdateCollaborativeMutation, ownerArgs, data),
-      {
-        onSuccess: () => {
-          void queryClient.invalidateQueries({
-            queryKey: [`collaborative_wizard_${params.id}`],
-          });
-          void basicQuery.refetch();
-        },
-        onError: (error: unknown) => {
-          toast(errorMessage(error, 'Unable to save this collaborative.'));
-        },
-      }
-    );
+  const {
+    mutateAsync: saveCollaborative,
+    isLoading: savingCollaborative,
+    isError: collaborativeFailed,
+  } = useMutation(
+    (data: { data: CollaborativeInputPartial }) =>
+      GraphQL(UpdateCollaborativeMutation, ownerArgs, data),
+    {
+      onSuccess: () => {
+        void queryClient.invalidateQueries({
+          queryKey: [`collaborative_wizard_${params.id}`],
+        });
+        void basicQuery.refetch();
+      },
+      onError: (error: unknown) => {
+        toast(errorMessage(error, 'Unable to save this collaborative.'));
+      },
+    }
+  );
 
-  const { mutate: saveMetadata, isLoading: savingMetadata } = useMutation(
+  const {
+    mutate: saveMetadata,
+    isLoading: savingMetadata,
+    isError: metadataFailed,
+  } = useMutation(
     (input: UpdateCollaborativeMetadataInput) =>
       GraphQL(UpdateCollaborativeMetadata, ownerArgs, {
         updateMetadataInput: input,
@@ -472,7 +479,11 @@ export default function AboutPage() {
     return () => registerBeforeNavigateHandler(null);
   }, [persistAbout, registerBeforeNavigateHandler]);
 
-  useSettleSaveStatus(savingCollaborative || savingMetadata, setStatus);
+  useSettleSaveStatus(
+    savingCollaborative || savingMetadata,
+    setStatus,
+    collaborativeFailed || metadataFailed
+  );
 
   const formReady =
     !basicQuery.isLoading &&

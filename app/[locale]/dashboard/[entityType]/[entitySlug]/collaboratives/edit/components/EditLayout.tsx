@@ -144,7 +144,7 @@ export function EditLayout({ children, params }: LayoutProps) {
         setStatus('success');
       },
       onError: (error: unknown) => {
-        setStatus('success');
+        setStatus('unsaved');
         toast(errorMessage(error, 'Unable to update title right now.'));
       },
     }

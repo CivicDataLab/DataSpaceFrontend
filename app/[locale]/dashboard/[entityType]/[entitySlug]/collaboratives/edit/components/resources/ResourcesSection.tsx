@@ -95,7 +95,7 @@ export function ResourcesSection({
       onSettled: onChanged,
     }
   );
-  useSettleSaveStatus(link.isLoading || drawerSaving, setStatus);
+  useSettleSaveStatus(link.isLoading || drawerSaving, setStatus, link.isError);
 
   const focusAddButton = (): void =>
     cardRef.current?.querySelector('button')?.focus();

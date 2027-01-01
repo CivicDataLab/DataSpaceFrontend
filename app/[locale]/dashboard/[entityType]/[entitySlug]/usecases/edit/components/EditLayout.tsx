@@ -126,7 +126,7 @@ export function EditLayout({ children, params }: LayoutProps) {
         setStatus('success');
       },
       onError: (error: unknown) => {
-        setStatus('success');
+        setStatus('unsaved');
         toast(
           typeof error === 'object' &&
             error !== null &&
