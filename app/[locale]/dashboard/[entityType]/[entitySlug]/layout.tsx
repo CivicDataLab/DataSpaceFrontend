@@ -14,6 +14,7 @@ import { Loading } from '@/components/loading';
 import { DashboardNav } from '../../components/dashboard-nav';
 import { MobileDashboardNav } from '../../components/mobile-dashboard-nav';
 import styles from '../../components/styles.module.scss';
+import { useCanPublishHere } from './provider-flow/review/use-review';
 import { getOrgDetailsQryDoc, organizationDashboardQueryKey } from './schema';
 
 interface DashboardLayoutProps {
@@ -45,6 +46,9 @@ export default function OrgDashboardLayout({ children }: DashboardLayoutProps) {
       ),
     { enabled: isOrganization && Boolean(currentUserId) }
   );
+
+  // The menu offers Reviews only to those the server lets publish.
+  const { canPublish } = useCanPublishHere();
 
   useEffect(() => {
     if (EntityDetailsQryRes.data) {
@@ -95,6 +99,15 @@ export default function OrgDashboardLayout({ children }: DashboardLayoutProps) {
             title: 'Admin & Members',
             href: `/dashboard/${params.entityType}/${params.entitySlug}/admin`,
             icon: 'star',
+          },
+        ] satisfies SidebarNavItem[])
+      : []),
+    ...(isOrganization && canPublish
+      ? ([
+          {
+            title: 'Reviews',
+            href: `/dashboard/${params.entityType}/${params.entitySlug}/reviews`,
+            icon: 'check',
           },
         ] satisfies SidebarNavItem[])
       : []),
