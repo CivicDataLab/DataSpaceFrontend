@@ -39,7 +39,9 @@ export function formSaveStatus(
 
 export function useSettleSaveStatus(
   saving: boolean,
-  setStatus: (status: ProviderSaveStatus) => void
+  setStatus: (status: ProviderSaveStatus) => void,
+  /** True when the last save was refused or failed. */
+  failed = false
 ) {
   const wasSaving = useRef(false);
 
@@ -51,7 +53,7 @@ export function useSettleSaveStatus(
     }
     if (wasSaving.current) {
       wasSaving.current = false;
-      setStatus('success');
+      setStatus(failed ? 'unsaved' : 'success');
     }
-  }, [saving, setStatus]);
+  }, [failed, saving, setStatus]);
 }

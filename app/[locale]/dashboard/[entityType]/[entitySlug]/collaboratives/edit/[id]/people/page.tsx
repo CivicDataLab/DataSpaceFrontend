@@ -66,13 +66,16 @@ export default function PeoplePage() {
   );
 
   const refresh = () => {
+    setSaveFailed(false);
     void collaborativeQuery.refetch();
     void queryClient.invalidateQueries({
       queryKey: [`collaborative_wizard_${params.id}`],
     });
   };
 
+  const [saveFailed, setSaveFailed] = useState(false);
   const onError = (error: unknown) => {
+    setSaveFailed(true);
     toast(errorMessage(error, 'Unable to update people right now.'));
   };
 
@@ -135,7 +138,8 @@ export default function PeoplePage() {
       addingSupporter ||
       removingSupporter ||
       creatingOrganisation,
-    setStatus
+    setStatus,
+    saveFailed
   );
 
   if (collaborativeQuery.isLoading || orgsQuery.isLoading) {

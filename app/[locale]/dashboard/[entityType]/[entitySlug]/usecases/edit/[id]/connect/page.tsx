@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
+import { errorMessage } from '@/app/[locale]/dashboard/[entityType]/[entitySlug]/collaboratives/edit/collaborative-summary';
 import { useSettleSaveStatus } from '@/app/[locale]/dashboard/[entityType]/[entitySlug]/provider-flow/edit-status';
 import { fetchDatasets } from '@/fetch';
 import { graphql } from '@/gql';
@@ -430,6 +431,18 @@ export default function ConnectPage() {
     return () => window.clearTimeout(timer);
   }, [datasetSearch]);
 
+  const [saveFailed, setSaveFailed] = useState(false);
+  const linkHandlers = {
+    onSuccess: () => {
+      setSaveFailed(false);
+      void useCaseQuery.refetch();
+    },
+    onError: (error: unknown) => {
+      setSaveFailed(true);
+      toast(errorMessage(error, 'Unable to save that change right now.'));
+    },
+  };
+
   const { mutateAsync: saveMetadata, isLoading: savingMetadata } = useMutation(
     (input: UpdateUseCaseMetadataInput) =>
       GraphQL(UpdateConnectMetadata, ownerArgs, {
@@ -437,6 +450,7 @@ export default function ConnectPage() {
       }),
     {
       onSuccess: () => {
+        setSaveFailed(false);
         void queryClient.invalidateQueries({
           queryKey: [`usecase_wizard_${params.id}`],
         });
@@ -447,14 +461,8 @@ export default function ConnectPage() {
         void tagsQuery.refetch();
       },
       onError: (error: unknown) => {
-        toast(
-          typeof error === 'object' &&
-            error !== null &&
-            'message' in error &&
-            typeof error.message === 'string'
-            ? error.message
-            : 'Unable to save classification right now.'
-        );
+        setSaveFailed(true);
+        toast(errorMessage(error, 'Unable to save classification right now.'));
       },
     }
   );
@@ -492,11 +500,7 @@ export default function ConnectPage() {
         useCaseId: params.id,
         datasetIds,
       }),
-    {
-      onSuccess: () => {
-        void useCaseQuery.refetch();
-      },
-    }
+    linkHandlers
   );
 
   const { mutate: addContributor, isLoading: addingContributor } = useMutation(
@@ -505,7 +509,7 @@ export default function ConnectPage() {
         useCaseId: params.id,
         userId,
       }),
-    { onSuccess: () => void useCaseQuery.refetch() }
+    linkHandlers
   );
 
   const { mutate: removeContributor, isLoading: removingContributor } =
@@ -515,7 +519,7 @@ export default function ConnectPage() {
           useCaseId: params.id,
           userId,
         }),
-      { onSuccess: () => void useCaseQuery.refetch() }
+      linkHandlers
     );
 
   const { mutate: addPartner, isLoading: addingPartner } = useMutation(
@@ -524,7 +528,7 @@ export default function ConnectPage() {
         useCaseId: params.id,
         organizationId,
       }),
-    { onSuccess: () => void useCaseQuery.refetch() }
+    linkHandlers
   );
 
   const { mutate: removePartner, isLoading: removingPartner } = useMutation(
@@ -533,7 +537,7 @@ export default function ConnectPage() {
         useCaseId: params.id,
         organizationId,
       }),
-    { onSuccess: () => void useCaseQuery.refetch() }
+    linkHandlers
   );
 
   const { mutate: addSupporter, isLoading: addingSupporter } = useMutation(
@@ -542,7 +546,7 @@ export default function ConnectPage() {
         useCaseId: params.id,
         organizationId,
       }),
-    { onSuccess: () => void useCaseQuery.refetch() }
+    linkHandlers
   );
 
   const { mutate: removeSupporter, isLoading: removingSupporter } = useMutation(
@@ -551,7 +555,7 @@ export default function ConnectPage() {
         useCaseId: params.id,
         organizationId,
       }),
-    { onSuccess: () => void useCaseQuery.refetch() }
+    linkHandlers
   );
 
   useEffect(() => {
@@ -572,7 +576,8 @@ export default function ConnectPage() {
       removingSupporter ||
       creatingDataset ||
       creatingOrganisation,
-    setStatus
+    setStatus,
+    saveFailed
   );
 
   useEffect(() => {

@@ -85,15 +85,16 @@ export default function EventPreviewPage() {
       await queryClient.invalidateQueries({
         queryKey: ['event_editor', params.id],
       });
+      setStatus('success');
       if (leave) {
         toast('Draft saved');
         router.push(eventsBasePath(params.entityType, params.entitySlug));
       }
     } catch (error) {
+      setStatus('unsaved');
       toast(errorText(error, 'Could not save the event.'));
     } finally {
       setSaving(false);
-      setStatus('success');
     }
   };
 

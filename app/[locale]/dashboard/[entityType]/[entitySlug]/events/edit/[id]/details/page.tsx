@@ -94,13 +94,13 @@ export default function EventDetailsPage() {
       await queryClient.invalidateQueries({
         queryKey: ['event_editor', params.id],
       });
+      setStatus('success');
     } catch (error) {
+      setStatus('unsaved');
       if (!(error instanceof Error) || error.message !== 'incomplete') {
         toast(errorText(error, 'Could not save the event.'));
       }
       throw error;
-    } finally {
-      setStatus('success');
     }
   };
 

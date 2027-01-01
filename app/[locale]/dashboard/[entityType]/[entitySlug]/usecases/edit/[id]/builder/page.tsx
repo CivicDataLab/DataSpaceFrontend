@@ -280,7 +280,11 @@ export default function BuilderPage() {
     });
   }, [useCase]);
 
-  const { mutateAsync: updateUseCase, isLoading: savingUseCase } = useMutation(
+  const {
+    mutateAsync: updateUseCase,
+    isLoading: savingUseCase,
+    isError: useCaseFailed,
+  } = useMutation(
     (data: { data: UseCaseInputPartial }) =>
       GraphQL(UpdateUseCaseBuilder, ownerArgs, data),
     {
@@ -317,7 +321,11 @@ export default function BuilderPage() {
     }
   );
 
-  const { mutate: addDashboard, isLoading: addingDashboard } = useMutation(
+  const {
+    mutate: addDashboard,
+    isLoading: addingDashboard,
+    isError: addDashboardFailed,
+  } = useMutation(
     (
       input: { usecaseId: number; name: string; link: string }
     ): Promise<AddUseCaseBuilderDashboardMutation> =>
@@ -338,7 +346,11 @@ export default function BuilderPage() {
     }
   );
 
-  const { mutate: saveDashboard, isLoading: savingDashboard } = useMutation(
+  const {
+    mutate: saveDashboard,
+    isLoading: savingDashboard,
+    isError: saveDashboardFailed,
+  } = useMutation(
     (
       input: { id: string; name: string; link: string }
     ): Promise<UpdateUseCaseBuilderDashboardMutation> =>
@@ -419,7 +431,8 @@ export default function BuilderPage() {
 
   useSettleSaveStatus(
     savingUseCase || addingDashboard || savingDashboard,
-    setStatus
+    setStatus,
+    useCaseFailed || addDashboardFailed || saveDashboardFailed
   );
 
   useEffect(() => {
