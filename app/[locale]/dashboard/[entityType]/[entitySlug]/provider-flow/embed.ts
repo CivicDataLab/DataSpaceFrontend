@@ -20,3 +20,8 @@ export function isFlowPath(pathname: string): boolean {
     pathname
   );
 }
+
+/** The publication an editor address names, once it has been saved. */
+export function publicationIdIn(pathname: string): string | null {
+  return /\/publications\/edit\/([^/]+)\//.exec(pathname)?.[1] ?? null;
+}
