@@ -21,6 +21,7 @@ type ReviewRow = {
   item: string;
   href: string;
   type: string;
+  request: string;
   submittedBy: string;
   submitted: string;
 };
@@ -41,6 +42,7 @@ const columns = [
     ),
   },
   { accessorKey: 'type', header: 'Type' },
+  { accessorKey: 'request', header: 'Request' },
   {
     accessorKey: 'submittedBy',
     header: 'Submitted by',
@@ -53,7 +55,7 @@ const columns = [
   },
 ];
 
-/** Everything of this organisation that waits for an admin to publish it. */
+/** Every publish and unpublish request that waits for an admin. */
 export default function ReviewsPage() {
   const { organisation, dashboardPath } = useReviewOwner();
   const { canPublish, failed, retry } = useCanPublishHere();
@@ -82,6 +84,7 @@ export default function ReviewsPage() {
     item: review.itemTitle || 'Untitled',
     href: reviewHref(dashboardPath, review.itemType, review.itemId),
     type: reviewTypeLabel(review.itemType),
+    request: review.action === 'UNPUBLISH' ? 'Unpublish' : 'Publish',
     submittedBy: review.submittedByName,
     submitted: formatUpdated(review.submittedAt),
   }));
