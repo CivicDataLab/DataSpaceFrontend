@@ -43,7 +43,7 @@ export default function ActivityNotice({
       <button
         type="button"
         aria-label="Dismiss"
-        className="shrink-0"
+        className="shrink-0 cursor-pointer border-0 bg-transparent p-1"
         onClick={() => {
           try {
             localStorage.setItem(key, '1');
