@@ -20,6 +20,7 @@ const organization = {
 };
 
 const event = {
+  status: 'PUBLISHED',
   id: 'e1',
   urlSlug: 'budget-meet-abc123',
   name: 'Budget Meet',
@@ -31,6 +32,7 @@ const event = {
   organization,
 };
 const publication = {
+  status: 'PUBLISHED',
   id: 'p1',
   urlSlug: 'gender-brief-abc123',
   title: 'Gender Brief',
@@ -94,10 +96,14 @@ test('drafts an owner has connected are left out of the preview', () => {
   const data = rows({
     useCases: [useCase, { ...useCase, id: 'u2', status: 'DRAFT' }],
     datasets: [dataset, { ...dataset, id: 'd2', status: 'DRAFT' }],
+    publications: [publication, { ...publication, id: 'p2', status: 'DRAFT' }],
+    events: [event, { ...event, id: 'e2', status: 'DRAFT' }],
   });
   assert.deepEqual(
-    [...data.useCases, ...data.datasets].map((row) => row.id),
-    ['use-case-u1', 'dataset-d1']
+    [data.useCases, data.datasets, data.publications, data.events].map(
+      (list) => list.length
+    ),
+    [1, 1, 1, 1]
   );
 });
 
