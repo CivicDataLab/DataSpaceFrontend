@@ -3,12 +3,13 @@
 // Docs: ../../architecture.md
 import { useEffect, useRef, useState } from 'react';
 import type { CollabDetailsQuery } from '@/gql/generated/graphql';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, SectionCard, Text, toast } from 'opub-ui';
 
 import { GraphQL } from '@/lib/api';
 import { useSettleSaveStatus } from '../../../../provider-flow/edit-status';
 import {
+  refreshReviews,
   submitForReview,
   useCanPublishHere,
   useListingReviews,
@@ -58,6 +59,7 @@ export function ResourcesSection({
   const ownerArgs = { [entityType]: entitySlug };
   const { setStatus } = useCollaborativeEditStatus();
   const cardRef = useRef<HTMLDivElement>(null);
+  const queryClient = useQueryClient();
   const [drawer, setDrawer] = useState<'choose' | ResourceKind | null>(null);
   const [drawerSaving, setDrawerSaving] = useState(false);
   // Counts the items connected from the search box. A new number clears the box.
@@ -134,12 +136,18 @@ export function ResourcesSection({
   );
   const busyKey = link.isLoading ? (link.variables?.row.key ?? null) : null;
 
+  // A drawer may have submitted the item, so its badge needs the reviews too.
+  const afterAdd = (): void => {
+    void refreshReviews(queryClient);
+    void onChanged();
+  };
+
   const sheetProps = (kind: ResourceKind) => ({
     open: drawer === kind,
     onClose: () => setDrawer(null),
     ownerArgs,
     onConnect: (id: string) => changeLink('connect', kind, id),
-    onAdded: () => void onChanged(),
+    onAdded: afterAdd,
     onBusy: setDrawerSaving,
     // A drawer opens only once the answer is in.
     canPublish: canPublish === true,
@@ -229,7 +237,7 @@ export function ResourcesSection({
       <AddDatasetSheet
         {...sheetProps('dataset')}
         onAdded={() => {
-          void onChanged();
+          afterAdd();
           // The dataset may have brought new tags.
           void tagsQuery.refetch();
         }}
