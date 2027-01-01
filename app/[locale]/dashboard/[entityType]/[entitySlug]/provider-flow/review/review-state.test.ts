@@ -3,8 +3,10 @@ import { test } from 'node:test';
 
 import {
   editLock,
+  lacksUnpublishRequests,
   listingActions,
   listingBadge,
+  listingReview,
   noteProblem,
   publishMode,
   reviewBadge,
@@ -192,4 +194,100 @@ test('each type opens its own publish step', () => {
 test('a send-back note cannot be blank', () => {
   assert.equal(noteProblem('  \n'), 'Say what needs to change.');
   assert.equal(noteProblem('Add a source.'), undefined);
+});
+
+const unpublishAccess = (
+  canPublish: boolean,
+  state?: ReviewState
+): PublishAccess => ({
+  canPublish,
+  unpublishRequests: true,
+  review: state ? { ...review(state), action: 'UNPUBLISH' } : null,
+});
+
+test('an editor asks to unpublish, waits, and may ask again', () => {
+  const live = (state?: ReviewState) =>
+    mode(unpublishAccess(false, state), true);
+  assert.equal(live(), 'request-unpublish');
+  assert.equal(live('WITHDRAWN'), 'request-unpublish');
+  assert.equal(live('PENDING'), 'unpublish-requested');
+  assert.equal(live('CHANGES_REQUESTED'), 'unpublish-declined');
+  for (const locked of [
+    'request-unpublish',
+    'unpublish-requested',
+    'unpublish-declined',
+  ] as const) {
+    assert.equal(editLock(locked), 'published', locked);
+  }
+});
+
+test('a publisher answers a pending unpublish request only', () => {
+  assert.equal(
+    mode(unpublishAccess(true, 'PENDING'), true),
+    'approve-unpublish'
+  );
+  assert.equal(
+    mode(unpublishAccess(true, 'CHANGES_REQUESTED'), true),
+    'publish'
+  );
+});
+
+test('a finished unpublish request says nothing about a draft', () => {
+  assert.equal(
+    mode(unpublishAccess(false, 'CHANGES_REQUESTED'), false),
+    'submit'
+  );
+  assert.equal(mode(unpublishAccess(true, 'PENDING'), false), 'publish');
+  const declined = unpublishAccess(false, 'CHANGES_REQUESTED').review!;
+  assert.equal(listingReview(declined), undefined);
+  assert.equal(
+    listingBadge(false, 'Draft', 'UNPUBLISH_PENDING').label,
+    'Draft'
+  );
+});
+
+test('a listing shows and offers the unpublish request', () => {
+  const pending = listingReview(unpublishAccess(false, 'PENDING').review!);
+  assert.equal(pending, 'UNPUBLISH_PENDING');
+  assert.equal(listingReview(review('PENDING')), 'PENDING');
+  assert.equal(listingReview(undefined), undefined);
+  assert.equal(
+    listingBadge(true, 'Published', pending).label,
+    'Unpublish requested'
+  );
+  const row = {
+    published: true,
+    canPublish: false,
+    canRequestUnpublish: true,
+  };
+  assert.deepEqual(listingActions(row), ['request-unpublish']);
+  assert.deepEqual(listingActions({ ...row, review: pending }), [
+    'withdraw-request',
+  ]);
+  assert.deepEqual(listingActions({ ...row, canPublish: true }), [
+    'unpublish',
+    'delete',
+  ]);
+  assert.deepEqual(listingActions({ ...row, canPublish: undefined }), []);
+});
+
+test('only an unknown unpublish field means an older backend', () => {
+  for (const field of ['action', 'requestNote']) {
+    assert.ok(
+      lacksUnpublishRequests(
+        new Error(`Cannot query field '${field}' on type 'TypePublishReview'.`)
+      )
+    );
+  }
+  assert.ok(!lacksUnpublishRequests(new Error('You lack permission.')));
+  assert.ok(
+    !lacksUnpublishRequests(
+      new Error("Cannot query field 'publishAccess' on type 'Query'.")
+    )
+  );
+  assert.ok(!lacksUnpublishRequests(undefined));
+});
+
+test('a reason is required, with its own wording', () => {
+  assert.equal(noteProblem(' ', 'Say why.'), 'Say why.');
 });

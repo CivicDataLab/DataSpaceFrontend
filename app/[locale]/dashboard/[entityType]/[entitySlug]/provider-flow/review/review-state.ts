@@ -17,6 +17,11 @@ export type ReviewItemType =
 export type ReviewState =
   'PENDING' | 'APPROVED' | 'CHANGES_REQUESTED' | 'WITHDRAWN';
 
+export type ReviewAction = 'PUBLISH' | 'UNPUBLISH';
+
+/** A review as listings read it: an open unpublish request is its own state. */
+export type ListingReview = ReviewState | 'UNPUBLISH_PENDING';
+
 export interface PublishReview {
   id: string;
   itemType: ReviewItemType;
@@ -29,11 +34,24 @@ export interface PublishReview {
   submittedAt: string;
   reviewedByName?: string | null;
   reviewedAt?: string | null;
+  /** Missing from a backend without unpublish requests. */
+  action?: ReviewAction;
+  /** Why an editor asked to unpublish. */
+  requestNote?: string;
 }
 
 export interface PublishAccess {
   canPublish: boolean;
   review?: PublishReview | null;
+  /** True when the backend has unpublish requests. */
+  unpublishRequests?: boolean;
+}
+
+/** Only an unknown field means an older backend; anything else is a failure. */
+export function lacksUnpublishRequests(error: unknown): boolean {
+  return /Cannot query field .(action|requestNote). /.test(
+    error instanceof Error ? error.message : ''
+  );
 }
 
 export type PublishMode =
@@ -46,7 +64,13 @@ export type PublishMode =
   | 'in-review'
   | 'changes'
   /** Published, and this person may not change it. */
-  | 'live';
+  | 'live'
+  /** Published; an editor may ask, is waiting, or was told no. */
+  | 'request-unpublish'
+  | 'unpublish-requested'
+  | 'unpublish-declined'
+  /** A publisher answers an editor's unpublish request. */
+  | 'approve-unpublish';
 
 export function publishMode({
   organisation,
@@ -63,11 +87,20 @@ export function publishMode({
   if (!organisation) return 'publish';
   // Unknown access never shows a Publish button.
   if (!access) return failed ? 'error' : 'loading';
-  const state = access.review?.state;
+  const unpublish = access.review?.action === 'UNPUBLISH';
+  // A finished or stale unpublish request says nothing about a draft.
+  const state = unpublish && !published ? undefined : access.review?.state;
   if (access.canPublish) {
-    return !published && state === 'PENDING' ? 'approve' : 'publish';
+    if (state !== 'PENDING') return 'publish';
+    if (unpublish) return 'approve-unpublish';
+    return published ? 'publish' : 'approve';
   }
-  if (published) return 'live';
+  if (published) {
+    if (!access.unpublishRequests) return 'live';
+    if (unpublish && state === 'PENDING') return 'unpublish-requested';
+    if (unpublish && state === 'CHANGES_REQUESTED') return 'unpublish-declined';
+    return 'request-unpublish';
+  }
   if (state === 'PENDING') return 'in-review';
   if (state === 'CHANGES_REQUESTED') return 'changes';
   return 'submit';
@@ -75,7 +108,14 @@ export function publishMode({
 
 /** Why the item is read-only for this person, or null when they may edit it. */
 export function editLock(mode: PublishMode): 'published' | 'pending' | null {
-  if (mode === 'live') return 'published';
+  if (
+    mode === 'live' ||
+    mode === 'request-unpublish' ||
+    mode === 'unpublish-requested' ||
+    mode === 'unpublish-declined'
+  ) {
+    return 'published';
+  }
   return mode === 'in-review' ? 'pending' : null;
 }
 
@@ -97,8 +137,15 @@ export interface StatusBadge {
   status: 'success' | 'warning' | 'info' | 'attention';
 }
 
+export function listingReview(
+  review?: PublishReview
+): ListingReview | undefined {
+  if (review?.action !== 'UNPUBLISH') return review?.state;
+  return review.state === 'PENDING' ? 'UNPUBLISH_PENDING' : undefined;
+}
+
 /** The badge a review adds to an unpublished item, if any. */
-export function reviewBadge(state?: ReviewState | null): StatusBadge | null {
+export function reviewBadge(state?: ListingReview | null): StatusBadge | null {
   if (state === 'PENDING') return { label: 'In review', status: 'info' };
   if (state === 'CHANGES_REQUESTED') {
     return { label: 'Changes requested', status: 'attention' };
@@ -109,28 +156,44 @@ export function reviewBadge(state?: ReviewState | null): StatusBadge | null {
 export function listingBadge(
   published: boolean,
   publishedLabel: string,
-  review?: ReviewState | null
+  review?: ListingReview | null
 ): StatusBadge {
+  if (published && review === 'UNPUBLISH_PENDING') {
+    return { label: 'Unpublish requested', status: 'info' };
+  }
   if (published) return { label: publishedLabel, status: 'success' };
   return reviewBadge(review) ?? { label: publishedLabel, status: 'warning' };
 }
 
-export type ListingAction = 'edit' | 'unpublish' | 'withdraw' | 'delete';
+export type ListingAction =
+  | 'edit'
+  | 'unpublish'
+  | 'withdraw'
+  | 'delete'
+  | 'request-unpublish'
+  | 'withdraw-request';
 
 /** `canPublish` undefined means not known yet, so publisher actions stay hidden. */
 export function listingActions({
   published,
   review,
   canPublish,
+  canRequestUnpublish = false,
 }: {
   published: boolean;
-  review?: ReviewState | null;
+  review?: ListingReview | null;
   canPublish: boolean | undefined;
+  canRequestUnpublish?: boolean;
 }): ListingAction[] {
   if (canPublish) {
     return [published ? 'unpublish' : 'edit', 'delete'];
   }
-  if (published) return [];
+  if (published) {
+    if (canPublish !== false || !canRequestUnpublish) return [];
+    return review === 'UNPUBLISH_PENDING'
+      ? ['withdraw-request']
+      : ['request-unpublish'];
+  }
   if (review === 'PENDING') {
     return canPublish === false ? ['withdraw'] : [];
   }
@@ -180,7 +243,10 @@ export function reviewHref(
   return `${dashboardPath}/${REVIEW_TYPES[itemType].path(encodeURIComponent(itemId))}`;
 }
 
-/** A send-back note is required. Returns the problem, or undefined. */
-export function noteProblem(note: string): string | undefined {
-  return note.trim() ? undefined : 'Say what needs to change.';
+/** A note or reason is required. Returns the problem, or undefined. */
+export function noteProblem(
+  note: string,
+  problem = 'Say what needs to change.'
+): string | undefined {
+  return note.trim() ? undefined : problem;
 }

@@ -32,6 +32,12 @@ const REVIEW_FIELDS = `
   reviewedAt
 `;
 
+// Asked for only by the two reads, which fall back without them.
+const UNPUBLISH_FIELDS = `
+  action
+  requestNote
+`;
+
 type Item = { itemType: ReviewItemType; itemId: string };
 
 export const canPublishHereQuery = operation<
@@ -43,26 +49,32 @@ export const canPublishHereQuery = operation<
   }
 `);
 
-export const publishAccessQuery = operation<
-  { publishAccess: PublishAccess },
-  Item
->(`
+const publishAccess = (fields: string) =>
+  operation<{ publishAccess: PublishAccess }, Item>(`
   query publishAccess($itemType: ReviewItemType!, $itemId: String!) {
     publishAccess(itemType: $itemType, itemId: $itemId) {
       canPublish
-      review {${REVIEW_FIELDS}}
+      review {${fields}}
     }
   }
 `);
 
-export const publishReviewsQuery = operation<
-  { publishReviews: PublishReview[] },
-  { state?: ReviewState }
->(`
+export const publishAccessQuery = publishAccess(
+  REVIEW_FIELDS + UNPUBLISH_FIELDS
+);
+export const publishAccessBaseQuery = publishAccess(REVIEW_FIELDS);
+
+const publishReviews = (fields: string) =>
+  operation<{ publishReviews: PublishReview[] }, { state?: ReviewState }>(`
   query publishReviews($state: ReviewState) {
-    publishReviews(state: $state) {${REVIEW_FIELDS}}
+    publishReviews(state: $state) {${fields}}
   }
 `);
+
+export const publishReviewsQuery = publishReviews(
+  REVIEW_FIELDS + UNPUBLISH_FIELDS
+);
+export const publishReviewsBaseQuery = publishReviews(REVIEW_FIELDS);
 
 export const submitForReviewMutation = operation<
   { submitForReview: PublishReview },
@@ -97,5 +109,18 @@ export const sendBackReviewMutation = operation<
 >(`
   mutation sendBackReview($reviewId: ID!, $note: String!) {
     sendBackReview(reviewId: $reviewId, note: $note) {${REVIEW_FIELDS}}
+  }
+`);
+
+export const requestUnpublishMutation = operation<
+  { requestUnpublish: PublishReview },
+  Item & { note: string }
+>(`
+  mutation requestUnpublish(
+    $itemType: ReviewItemType!
+    $itemId: String!
+    $note: String!
+  ) {
+    requestUnpublish(itemType: $itemType, itemId: $itemId, note: $note) {${REVIEW_FIELDS}}
   }
 `);
