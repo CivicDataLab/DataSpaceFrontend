@@ -11,8 +11,7 @@ interface FlowDrawerProps {
   title: string;
   /** The editor to show, once the item it edits exists. */
   src: string | null;
-  /** Given the editor's last address, which names a publication made in it. */
-  onClose: (lastPath: string) => void;
+  onClose: () => void;
 }
 
 /**
@@ -28,7 +27,6 @@ export function FlowDrawer({
   const frame = useRef<HTMLIFrameElement>(null);
   const [loaded, setLoaded] = useState(false);
   const close = useRef(onClose);
-  const lastPath = useRef('');
 
   useEffect(() => {
     close.current = onClose;
@@ -44,18 +42,15 @@ export function FlowDrawer({
       } catch {
         // An error page of the browser's own cannot be read.
       }
-      if (isFlowPath(path)) {
-        lastPath.current = path;
-        return;
-      }
+      if (isFlowPath(path)) return;
       window.clearInterval(timer);
-      close.current(lastPath.current);
+      close.current();
     }, 200);
     return () => window.clearInterval(timer);
   }, [loaded]);
 
   return (
-    <Sheet open onOpenChange={(open) => !open && onClose(lastPath.current)}>
+    <Sheet open onOpenChange={(open) => !open && onClose()}>
       <Sheet.Content
         side="right"
         size="wide"

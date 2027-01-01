@@ -2,31 +2,31 @@
 
 // Docs: ../../architecture.md
 import { useEffect, useRef, useState } from 'react';
-import {
-  DatasetType as GqlDatasetType,
-  type CollabDetailsQuery,
-} from '@/gql/generated/graphql';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { SectionCard, Text, toast } from 'opub-ui';
+import type { CollabDetailsQuery } from '@/gql/generated/graphql';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Button, SectionCard, Text, toast } from 'opub-ui';
 
 import { GraphQL } from '@/lib/api';
-import { DatasetTypeModal } from '../../../../dataset/components/dataset-type-modal';
 import { createEventMutation } from '../../../../events/queries';
-import {
-  AddUseCase,
-  createDatasetMutationDoc,
-} from '../../../../provider-flow/create-mutations';
 import { useSettleSaveStatus } from '../../../../provider-flow/edit-status';
-import { publicationIdIn } from '../../../../provider-flow/embed';
 import { useListingReviews } from '../../../../provider-flow/review/use-listing-reviews';
 import {
   refreshReviews,
+  submitForReview,
+  useCanPublishHere,
   usePublishAccess,
 } from '../../../../provider-flow/review/use-review';
+import { AddDatasetSheet } from '../../../../usecases/edit/components/AddDatasetSheet';
 import { errorMessage } from '../../collaborative-summary';
 import { useCollaborativeEditStatus } from '../../context';
-import { CollaborativeLinkMutations } from '../../wizard-documents';
+import {
+  CollaborativeLinkMutations,
+  sectorsListQueryDoc,
+  tagsListQueryDoc,
+} from '../../wizard-documents';
+import { AddPublicationSheet } from './AddPublicationSheet';
 import { AddResourceChooser } from './AddResourceChooser';
+import { AddUseCaseSheet } from './AddUseCaseSheet';
 import { ConnectedResources } from './ConnectedResources';
 import { FlowDrawer } from './FlowDrawer';
 import {
@@ -41,19 +41,6 @@ import { ResourceSearch } from './ResourceSearch';
 import type { ResourceKind } from './types';
 
 type LinkAction = 'connect' | 'remove';
-
-type NewDraft = {
-  kind: 'dataset' | 'usecase' | 'event';
-  datasetType?: GqlDatasetType;
-};
-
-/** What screen readers call the drawer; the editor inside shows its own title. */
-const EDITOR_TITLES: Record<ResourceKind, string> = {
-  dataset: 'Add Dataset',
-  usecase: 'Create Use Case',
-  publication: 'Add Publication',
-  event: 'Add Event',
-};
 
 interface ResourcesSectionProps {
   collaborative: CollabDetailsQuery['collaboratives'][number];
@@ -76,8 +63,19 @@ export function ResourcesSection({
   const cardRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
   const [drawer, setDrawer] = useState<'choose' | ResourceKind | null>(null);
+  const [drawerSaving, setDrawerSaving] = useState(false);
   // Counts the items connected from the search box. A new number clears the box.
   const [searchRound, setSearchRound] = useState(0);
+
+  const sectorsQuery = useQuery(['collaborative_wizard_sectors'], () =>
+    GraphQL(sectorsListQueryDoc, ownerArgs)
+  );
+  // The same key as the dataset editor, which fills the same field.
+  const tagsQuery = useQuery(
+    ['tags_list_query'],
+    () => GraphQL(tagsListQueryDoc, ownerArgs),
+    { enabled: drawer === 'dataset' }
+  );
 
   const changeLink = async (
     action: LinkAction,
@@ -112,42 +110,24 @@ export function ResourcesSection({
       onSettled: onChanged,
     }
   );
-  // The item is made first, then edited in its own pages inside the drawer. A
-  // publication is the exception: its editor makes it on the first save.
-  const draft = useMutation(
-    async ({ kind, datasetType }: NewDraft) => {
-      const failed = `Could not create the ${KIND_NAMES[kind].one.toLowerCase()}.`;
-      if (kind === 'event') {
-        const { createEvent } = await GraphQL(createEventMutation, ownerArgs, {
-          input: {},
-        });
-        return requireItemId(requireSuccess(createEvent, failed), failed);
-      }
-      if (kind === 'usecase') {
-        const { addUseCase } = await GraphQL(AddUseCase, ownerArgs);
-        return requireItemId(addUseCase, failed);
-      }
-      const { addDataset } = await GraphQL(
-        createDatasetMutationDoc,
-        ownerArgs,
-        { createInput: { datasetType } }
-      );
-      if (!addDataset.success) {
-        throw new Error(
-          addDataset.errors?.fieldErrors?.[0]?.messages[0] ?? failed
-        );
-      }
-      return requireItemId(addDataset.data, failed);
+  // An event is made first, then edited in its own pages inside the drawer.
+  const newEvent = useMutation(
+    async () => {
+      const { createEvent } = await GraphQL(createEventMutation, ownerArgs, {
+        input: {},
+      });
+      const failed = 'Could not create the event.';
+      return requireItemId(requireSuccess(createEvent, failed), failed);
     },
     {
       onError: (error: unknown) => {
-        toast(errorMessage(error, 'Could not create it. Please try again.'));
+        toast(errorMessage(error, 'Could not create the event.'));
         setDrawer(null);
       },
     }
   );
 
-  useSettleSaveStatus(link.isLoading, setStatus, link.isError);
+  useSettleSaveStatus(link.isLoading || drawerSaving, setStatus, link.isError);
 
   const focusAddButton = (): void =>
     cardRef.current?.querySelector('button')?.focus();
@@ -159,6 +139,7 @@ export function ResourcesSection({
     drawerWasOpen.current = drawer !== null;
   }, [drawer]);
 
+  const { canPublish, failed, retry } = useCanPublishHere();
   const reviews = useListingReviews();
   const { lock } = usePublishAccess({
     itemType: 'COLLABORATIVE',
@@ -174,47 +155,44 @@ export function ResourcesSection({
   );
   const busyKey = link.isLoading ? (link.variables?.row.key ?? null) : null;
 
-  const choose = (kind: ResourceKind): void => {
-    setDrawer(kind);
-    // A dataset asks for its type first.
-    if (kind === 'event' || kind === 'usecase') draft.mutate({ kind });
-  };
-
-  const editorPath = (kind: ResourceKind): string | null => {
-    const base = `/dashboard/${entityType}/${entitySlug}`;
-    if (kind === 'publication') return `${base}/publications/new/files`;
-    if (!draft.data) return null;
-    if (kind === 'event') return `${base}/events/edit/${draft.data}/details`;
-    if (kind === 'usecase')
-      return `${base}/usecases/edit/${draft.data}/builder`;
-    return `${base}/dataset/${draft.data}/edit/resources`;
-  };
-
-  // Linked once, when the editor is left: a draft, in review or published.
-  const closeEditor = async (
-    kind: ResourceKind,
-    lastPath: string
-  ): Promise<void> => {
-    const id =
-      kind === 'publication' ? publicationIdIn(lastPath) : (draft.data ?? null);
-    setDrawer(null);
-    draft.reset();
-    if (!id) return;
-    const { one } = KIND_NAMES[kind];
-    try {
-      await changeLink('connect', kind, id);
-      toast(`${one} connected to this Collaborative.`);
-    } catch (error: unknown) {
-      toast(
-        `The ${one.toLowerCase()} was saved but not connected. ${errorMessage(error, 'Connect it from the search box.')}`
-      );
-    }
-    // The editor may have submitted it, so its badge needs the reviews too.
+  // A drawer may have submitted the item, so its badge needs the reviews too.
+  const afterAdd = (): void => {
     void refreshReviews(queryClient);
     void onChanged();
   };
 
-  const askingType = drawer === 'dataset' && !draft.data;
+  const choose = (kind: ResourceKind): void => {
+    setDrawer(kind);
+    if (kind === 'event') newEvent.mutate();
+  };
+
+  // Linked once, when the editor is left: a draft, in review or published.
+  const closeEvent = async (): Promise<void> => {
+    const id = newEvent.data;
+    setDrawer(null);
+    newEvent.reset();
+    if (!id) return;
+    try {
+      await changeLink('connect', 'event', id);
+      toast('Event connected to this Collaborative.');
+    } catch (error: unknown) {
+      toast(
+        `The event was saved but not connected. ${errorMessage(error, 'Connect it from the search box.')}`
+      );
+    }
+    afterAdd();
+  };
+
+  const sheetProps = (kind: ResourceKind) => ({
+    open: drawer === kind,
+    onClose: () => setDrawer(null),
+    ownerArgs,
+    onConnect: (id: string) => changeLink('connect', kind, id),
+    onAdded: afterAdd,
+    onBusy: setDrawerSaving,
+    // A drawer opens only once the answer is in.
+    canPublish: canPublish === true,
+  });
 
   return (
     <div id="resources" ref={cardRef}>
@@ -223,7 +201,8 @@ export function ResourcesSection({
         title="Resources"
         description="Add or connect the datasets, use cases, and other resources associated with this Collaborative."
         actions={
-          editable
+          // The drawers publish or submit, so they wait to know which.
+          editable && canPublish !== undefined
             ? [
                 {
                   kind: 'neutral',
@@ -236,6 +215,16 @@ export function ResourcesSection({
         }
       >
         <div className="flex flex-col gap-5">
+          {editable && failed ? (
+            <div role="alert" className="flex flex-wrap items-center gap-3">
+              <Text color="critical">
+                Could not check whether you can publish here.
+              </Text>
+              <Button kind="tertiary" onClick={retry}>
+                Try again
+              </Button>
+            </div>
+          ) : null}
           {editable ? (
             <ResourceSearch
               key={searchRound}
@@ -286,25 +275,61 @@ export function ResourcesSection({
           onChoose={choose}
         />
       ) : null}
-      <DatasetTypeModal
-        open={askingType}
-        onClose={() => setDrawer(null)}
-        onSelect={(type) =>
-          draft.mutate({
-            kind: 'dataset',
-            datasetType:
-              type === 'PROMPT' ? GqlDatasetType.Prompt : GqlDatasetType.Data,
-          })
+      <AddDatasetSheet
+        {...sheetProps('dataset')}
+        onAdded={() => {
+          afterAdd();
+          // The dataset may have brought new tags.
+          void tagsQuery.refetch();
+        }}
+        publishOnSave
+        onPublish={
+          canPublish
+            ? undefined
+            : (id) => submitForReview(ownerArgs, 'DATASET', id)
         }
-        isLoading={draft.isLoading}
+        sectors={
+          sectorsQuery.data?.sectors?.map((sector) => ({
+            label: sector.name,
+            value: String(sector.id),
+          })) ?? []
+        }
+        tags={
+          // Tags are saved by their text, so the text is the value too.
+          tagsQuery.data?.tags?.map(({ value }) => ({ label: value, value })) ??
+          []
+        }
+        connectedDatasetIds={[]}
+        intro={
+          canPublish
+            ? 'Create a dataset and connect it to this Collaborative. Saving publishes it publicly.'
+            : 'Create a dataset and connect it to this Collaborative. Saving sends it to your organisation admin for review.'
+        }
+        descriptionPlaceholder="Briefly describe what this dataset contains and how it relates to this Collaborative."
+        successMessage={
+          canPublish
+            ? 'Dataset published and added to this Collaborative'
+            : 'Sent for review'
+        }
       />
-      {drawer && drawer !== 'choose' && !askingType ? (
+      <AddPublicationSheet {...sheetProps('publication')} />
+      {drawer === 'event' ? (
         <FlowDrawer
-          title={EDITOR_TITLES[drawer]}
-          src={editorPath(drawer)}
-          onClose={(lastPath) => void closeEditor(drawer, lastPath)}
+          title="Add Event"
+          src={
+            newEvent.data
+              ? `/dashboard/${entityType}/${entitySlug}/events/edit/${newEvent.data}/details`
+              : null
+          }
+          onClose={() => void closeEvent()}
         />
       ) : null}
+      <AddUseCaseSheet
+        {...sheetProps('usecase')}
+        datasets={(collaborative.datasets ?? [])
+          .filter((dataset) => dataset.status === 'PUBLISHED')
+          .map((dataset) => ({ label: dataset.title, value: dataset.id }))}
+      />
     </div>
   );
 }
