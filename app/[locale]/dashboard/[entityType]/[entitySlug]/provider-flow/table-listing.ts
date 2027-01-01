@@ -11,6 +11,7 @@ import type {
 } from 'opub-ui';
 
 import { GraphQL } from '@/lib/api';
+import { errorMessage as serverErrorMessage } from '../collaboratives/edit/collaborative-summary';
 
 export const TABLE_PAGE_SIZE = 10 as const;
 
@@ -296,12 +297,7 @@ export function formatCount(count: number, singular: string, plural: string) {
 }
 
 export function errorMessage(err: unknown) {
-  return typeof err === 'object' &&
-    err !== null &&
-    'message' in err &&
-    typeof err.message === 'string'
-    ? err.message.split(':')[0]
-    : 'Unknown error';
+  return serverErrorMessage(err, 'Unknown error');
 }
 
 export function listingOwner(entityType?: string, entitySlug?: string) {
