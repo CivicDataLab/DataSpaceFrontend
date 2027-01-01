@@ -1,5 +1,17 @@
 
 
+## Unreleased
+
+### Features
+
+* In an organisation, only admins and owners publish and unpublish. Editors select **Submit for review**, can withdraw, and see the admin's note when a submission is sent back.
+* Admins get a **Reviews** page, and **Approve & publish** / **Send back** on each item's publish step.
+* Listings show **In review** and **Changes requested**.
+
+### Bug Fixes
+
+* A refused publish, unpublish, delete or save is no longer reported as done, and shows the server's message.
+
 ## [0.1.4](https://github.com/CivicDataLab/DataExFrontend/compare/0.1.2dev...0.1.4) (2024-06-04)
 
 
