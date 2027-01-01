@@ -3,25 +3,18 @@
 import { useState, type ReactNode } from 'react';
 import { IconSend } from '@tabler/icons-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  Badge,
-  Button,
-  Dialog,
-  Spinner,
-  Text,
-  TextField,
-  toast,
-} from 'opub-ui';
+import { Badge, Button, Spinner, Text, toast } from 'opub-ui';
 
 import { GraphQL } from '@/lib/api';
 import { formatDate } from '@/lib/utils';
 import { errorMessage } from '../../collaboratives/edit/collaborative-summary';
+import { NoteDialog, RequestUnpublishDialog } from './NoteDialog';
 import {
   approveReviewMutation,
   sendBackReviewMutation,
   submitForReviewMutation,
 } from './queries';
-import { noteProblem, reviewBadge, type ReviewItemType } from './review-state';
+import { reviewBadge, type ReviewItemType } from './review-state';
 import {
   refreshReviews,
   usePublishAccess,
@@ -107,7 +100,16 @@ export function PublishControl({
       },
     }
   );
+  const approveUnpublish = useMutation(
+    (reviewId: string) => GraphQL(approveReviewMutation, headers, { reviewId }),
+    handlers('Unpublished', `Could not unpublish this ${noun}.`)
+  );
   const withdraw = useWithdrawReview(onChanged);
+  /** Which note is being written, if any. */
+  const [dialog, setDialog] = useState<'send-back' | 'request' | null>(null);
+  const closeDialog = () => setDialog(null);
+  const sendBack = (reviewId: string) => (note: string) =>
+    GraphQL(sendBackReviewMutation, headers, { reviewId, note });
 
   if (mode === 'publish') return <>{children}</>;
 
@@ -141,6 +143,102 @@ export function PublishControl({
     );
   }
 
+  if (mode === 'approve-unpublish' && review) {
+    return (
+      <div className="flex w-full flex-col items-center gap-3">
+        <Badge status="info">Unpublish requested</Badge>
+        <Text color="subdued" alignment="center">
+          Requested by {review.submittedByName} on{' '}
+          {formatDate(review.submittedAt)}.
+        </Text>
+        <Text alignment="center" breakWord>
+          {review.requestNote}
+        </Text>
+        <div className="flex flex-wrap justify-center gap-3">
+          <Button
+            kind="secondary"
+            disabled={approveUnpublish.isLoading}
+            onClick={() => setDialog('send-back')}
+          >
+            Decline
+          </Button>
+          <Button
+            kind="primary"
+            className={buttonClassName}
+            loading={approveUnpublish.isLoading}
+            onClick={() => approveUnpublish.mutate(review.id)}
+          >
+            Approve unpublish
+          </Button>
+        </div>
+        {dialog === 'send-back' ? (
+          <NoteDialog
+            title="Decline this request"
+            label="Why is it staying published?"
+            missing="Say why it is staying published."
+            submitLabel="Decline"
+            send={sendBack(review.id)}
+            done="Request declined"
+            failed="Could not decline this request."
+            onSettled={settled}
+            onClose={closeDialog}
+          />
+        ) : null}
+      </div>
+    );
+  }
+
+  if (mode === 'unpublish-requested') {
+    return (
+      <div className="flex w-full flex-col items-center gap-3">
+        <Badge status="info">Unpublish requested</Badge>
+        <Text color="subdued" alignment="center">
+          An organisation admin has to answer your request. This {noun} stays
+          public until then.
+        </Text>
+        <Text alignment="center" breakWord>
+          {review?.requestNote}
+        </Text>
+        <Button
+          kind="secondary"
+          loading={withdraw.isLoading}
+          onClick={() => withdraw.mutate({ itemType, itemId, request: true })}
+        >
+          Withdraw request
+        </Button>
+      </div>
+    );
+  }
+
+  if (mode === 'request-unpublish' || mode === 'unpublish-declined') {
+    return (
+      <div className="flex w-full flex-col items-center gap-3">
+        {mode === 'unpublish-declined' && review ? (
+          <ReviewerNote
+            label="Unpublish request declined"
+            note={review.note}
+            by={review.reviewedByName}
+          />
+        ) : null}
+        <Text color="subdued" alignment="center">
+          This {noun} is published. Only an organisation admin can change or
+          unpublish it.
+        </Text>
+        <Button kind="secondary" onClick={() => setDialog('request')}>
+          Request unpublish
+        </Button>
+        {dialog === 'request' ? (
+          <RequestUnpublishDialog
+            itemType={itemType}
+            itemId={itemId}
+            noun={noun}
+            onClose={closeDialog}
+          />
+        ) : null}
+      </div>
+    );
+  }
+
   const badge = reviewBadge(review?.state);
 
   if (mode === 'approve' && review) {
@@ -152,12 +250,13 @@ export function PublishControl({
           {formatDate(review.submittedAt)}.
         </Text>
         <div className="flex flex-wrap justify-center gap-3">
-          <SendBack
-            reviewId={review.id}
-            noun={noun}
+          <Button
+            kind="secondary"
             disabled={approve.isLoading}
-            onSettled={settled}
-          />
+            onClick={() => setDialog('send-back')}
+          >
+            Send back
+          </Button>
           <Button
             kind="primary"
             className={buttonClassName}
@@ -169,6 +268,18 @@ export function PublishControl({
             Approve &amp; publish
           </Button>
         </div>
+        {dialog === 'send-back' ? (
+          <NoteDialog
+            title={`Send back this ${noun}`}
+            label="What needs to change?"
+            submitLabel="Send back"
+            send={sendBack(review.id)}
+            done="Sent back for changes"
+            failed={`Could not send this ${noun} back.`}
+            onSettled={settled}
+            onClose={closeDialog}
+          />
+        ) : null}
       </div>
     );
   }
@@ -195,20 +306,12 @@ export function PublishControl({
   return (
     <div className="flex w-full flex-col items-center gap-3">
       {mode === 'changes' && review ? (
-        <div
-          role="status"
-          className="flex w-full flex-col items-center gap-2 rounded-2 bg-surfaceSubdued p-4"
-        >
-          {badge ? <Badge status={badge.status}>{badge.label}</Badge> : null}
-          <Text alignment="center" breakWord>
-            {review.note}
-          </Text>
-          {review.reviewedByName ? (
-            <Text variant="bodySm" color="subdued">
-              {review.reviewedByName}
-            </Text>
-          ) : null}
-        </div>
+        <ReviewerNote
+          label={badge?.label}
+          status={badge?.status}
+          note={review.note}
+          by={review.reviewedByName}
+        />
       ) : (
         <Text color="subdued" alignment="center">
           An organisation admin reviews this {noun} before it is public.
@@ -228,80 +331,32 @@ export function PublishControl({
   );
 }
 
-function SendBack({
-  reviewId,
-  noun,
-  disabled,
-  onSettled,
+/** What the admin wrote when saying no. */
+function ReviewerNote({
+  label,
+  status = 'attention',
+  note,
+  by,
 }: {
-  reviewId: string;
-  noun: string;
-  disabled: boolean;
-  onSettled: () => Promise<unknown>;
+  label?: string;
+  status?: 'success' | 'warning' | 'info' | 'attention';
+  note: string;
+  by?: string | null;
 }) {
-  const { headers } = useReviewOwner();
-  const [open, setOpen] = useState(false);
-  const [note, setNote] = useState('');
-  const [tried, setTried] = useState(false);
-  const problem = noteProblem(note);
-
-  const sendBack = useMutation(
-    () =>
-      GraphQL(sendBackReviewMutation, headers, {
-        reviewId,
-        note: note.trim(),
-      }),
-    {
-      onSuccess: () => {
-        toast('Sent back for changes');
-        setOpen(false);
-      },
-      onError: (error: unknown) => {
-        toast(errorMessage(error, `Could not send this ${noun} back.`));
-      },
-      onSettled,
-    }
-  );
-
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <Button
-        kind="secondary"
-        disabled={disabled}
-        onClick={() => setOpen(true)}
-      >
-        Send back
-      </Button>
-      {open ? (
-        <Dialog.Content title={`Send back this ${noun}`}>
-          <form
-            className="flex flex-col gap-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              setTried(true);
-              if (!problem) sendBack.mutate();
-            }}
-          >
-            <TextField
-              name="reviewNote"
-              label="What needs to change?"
-              requiredIndicator
-              multiline={4}
-              value={note}
-              onChange={setNote}
-              error={tried ? problem : undefined}
-            />
-            <div className="flex justify-end gap-3">
-              <Button kind="tertiary" onClick={() => setOpen(false)}>
-                Cancel
-              </Button>
-              <Button kind="primary" submit loading={sendBack.isLoading}>
-                Send back
-              </Button>
-            </div>
-          </form>
-        </Dialog.Content>
+    <div
+      role="status"
+      className="flex w-full flex-col items-center gap-2 rounded-2 bg-surfaceSubdued p-4"
+    >
+      {label ? <Badge status={status}>{label}</Badge> : null}
+      <Text alignment="center" breakWord>
+        {note}
+      </Text>
+      {by ? (
+        <Text variant="bodySm" color="subdued">
+          {by}
+        </Text>
       ) : null}
-    </Dialog>
+    </div>
   );
 }

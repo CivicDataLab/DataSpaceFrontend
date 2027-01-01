@@ -21,7 +21,7 @@ import styles from '../dataset/listing.module.scss';
 import {
   listingActions,
   listingBadge,
-  type ReviewState,
+  type ListingReview,
 } from './review/review-state';
 import { TABLE_PAGE_SIZE, useProviderTable } from './table-listing';
 
@@ -47,6 +47,7 @@ type ProviderListingTableProps = {
   table: ListingTableState;
   tourId?: string;
   getRowActions: NonNullable<DataTableProps['getRowActions']>;
+  dialog?: React.ReactNode;
 };
 
 export function ProviderListingTable({
@@ -69,6 +70,7 @@ export function ProviderListingTable({
   table,
   tourId,
   getRowActions,
+  dialog,
 }: ProviderListingTableProps) {
   return (
     <div className={`flex h-full flex-col md:mt-5 lg:mt-2 ${styles.listing}`}>
@@ -107,6 +109,7 @@ export function ProviderListingTable({
         getRowActions={getRowActions}
         {...(tourId ? { 'data-tour': tourId } : {})}
       />
+      {dialog}
     </div>
   );
 }
@@ -137,7 +140,7 @@ export function ListingStatus({
 }: {
   published: boolean;
   label: string;
-  review?: ReviewState;
+  review?: ListingReview;
 }) {
   const badge = listingBadge(published, label, review);
   return <Badge status={badge.status}>{badge.label}</Badge>;
@@ -148,7 +151,9 @@ export function listingRowActions({
   title,
   noun,
   canPublish,
+  canRequestUnpublish,
   review,
+  onRequestUnpublish,
   onEdit,
   onUnpublish,
   onWithdraw,
@@ -158,7 +163,9 @@ export function listingRowActions({
   title: string;
   noun: string;
   canPublish: boolean | undefined;
-  review?: ReviewState;
+  canRequestUnpublish: boolean;
+  onRequestUnpublish: (noun: string) => void;
+  review?: ListingReview;
   onEdit: () => void;
   onUnpublish: () => void;
   onWithdraw: () => void;
@@ -188,6 +195,18 @@ export function listingRowActions({
       label: 'Withdraw',
       onClick: onWithdraw,
     },
+    'request-unpublish': {
+      key: 'request-unpublish',
+      icon: IconEyeOff,
+      label: 'Request unpublish',
+      onClick: () => onRequestUnpublish(noun),
+    },
+    'withdraw-request': {
+      key: 'withdraw-request',
+      icon: IconArrowBackUp,
+      label: 'Withdraw request',
+      onClick: onWithdraw,
+    },
     delete: {
       key: 'delete',
       icon: IconTrash,
@@ -201,7 +220,10 @@ export function listingRowActions({
     },
   };
 
-  return listingActions({ published, review, canPublish }).map(
-    (key) => actions[key]
-  );
+  return listingActions({
+    published,
+    review,
+    canPublish,
+    canRequestUnpublish,
+  }).map((key) => actions[key]);
 }

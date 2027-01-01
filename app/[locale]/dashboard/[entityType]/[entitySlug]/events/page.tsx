@@ -12,8 +12,8 @@ import {
   ListingTitle,
   ProviderListingTable,
 } from '../provider-flow/ProviderListingTable';
-import type { ReviewState } from '../provider-flow/review/review-state';
-import { useListingReviews } from '../provider-flow/review/use-review';
+import type { ListingReview } from '../provider-flow/review/review-state';
+import { useListingReviews } from '../provider-flow/review/use-listing-reviews';
 import {
   listingEmptyLabel,
   listingQueryOptions,
@@ -70,7 +70,7 @@ const eventColumns = [
     cell: ({
       row,
     }: {
-      row: { original: EventListingRow & { review?: ReviewState } };
+      row: { original: EventListingRow & { review?: ListingReview } };
     }) => (
       <ListingStatus
         review={row.original.review}
@@ -227,6 +227,7 @@ export default function EventsPage() {
       totalRows={eventsQuery.data?.eventsTable.totalItemsCount ?? 0}
       statusCounts={statusCounts}
       table={table}
+      dialog={reviews.dialog}
       getRowActions={(row: EventListingRow) => {
         const published = row.status === EventStatus.Published;
         return listingRowActions({
@@ -238,9 +239,7 @@ export default function EventsPage() {
               `/dashboard/${entityType}/${entitySlug}/events/edit/${row.id}/details`
             ),
           onUnpublish: () => unpublishMutation.mutate(row.id),
-          canPublish: reviews.canPublish,
-          review: reviews.state('EVENT', row.id),
-          onWithdraw: () => reviews.withdraw('EVENT', row.id),
+          ...reviews.row('EVENT', row.id),
           onDelete: () => deleteMutation.mutate(row.id),
         });
       }}

@@ -20,8 +20,8 @@ import {
   ListingTitle,
   ProviderListingTable,
 } from '../provider-flow/ProviderListingTable';
-import type { ReviewState } from '../provider-flow/review/review-state';
-import { useListingReviews } from '../provider-flow/review/use-review';
+import type { ListingReview } from '../provider-flow/review/review-state';
+import { useListingReviews } from '../provider-flow/review/use-listing-reviews';
 import {
   errorMessage,
   listingEmptyLabel,
@@ -89,7 +89,7 @@ const unpublishDatasetMutationDoc = graphql(`
 `);
 
 interface DatasetTableCell {
-  row: { original: DatasetListingRow & { review?: ReviewState } };
+  row: { original: DatasetListingRow & { review?: ListingReview } };
 }
 
 const datasetColumns = [
@@ -297,6 +297,7 @@ export default function DatasetPage() {
         statusCounts={statusCounts}
         table={table}
         tourId="my-datasets"
+        dialog={reviews.dialog}
         getRowActions={(row: DatasetListingRow) =>
           listingRowActions({
             published: row.status === DatasetStatus.Published,
@@ -308,9 +309,7 @@ export default function DatasetPage() {
               ),
             onUnpublish: () =>
               unpublishDatasetMutation.mutate({ datasetId: row.id }),
-            canPublish: reviews.canPublish,
-            review: reviews.state('DATASET', row.id),
-            onWithdraw: () => reviews.withdraw('DATASET', row.id),
+            ...reviews.row('DATASET', row.id),
             onDelete: () => deleteDatasetMutation.mutate({ datasetId: row.id }),
           })
         }

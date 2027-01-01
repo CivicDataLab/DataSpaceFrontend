@@ -18,8 +18,8 @@ import {
   ListingTitle,
   ProviderListingTable,
 } from '../provider-flow/ProviderListingTable';
-import type { ReviewState } from '../provider-flow/review/review-state';
-import { useListingReviews } from '../provider-flow/review/use-review';
+import type { ListingReview } from '../provider-flow/review/review-state';
+import { useListingReviews } from '../provider-flow/review/use-listing-reviews';
 import {
   errorMessage,
   listingEmptyLabel,
@@ -117,7 +117,7 @@ const aiModelColumns = [
     cell: ({
       row,
     }: {
-      row: { original: AIModelListingRow & { review?: ReviewState } };
+      row: { original: AIModelListingRow & { review?: ListingReview } };
     }) => (
       <ListingStatus
         review={row.original.review}
@@ -299,6 +299,7 @@ export default function AIModelsPage() {
       totalRows={modelsQuery.data?.aiModelsTable.totalItemsCount ?? 0}
       statusCounts={statusCounts}
       table={table}
+      dialog={reviews.dialog}
       getRowActions={(row: AIModelListingRow) => {
         const published = row.status === AiModelStatus.Active;
         return listingRowActions({
@@ -310,9 +311,7 @@ export default function AIModelsPage() {
               `/dashboard/${entityType}/${entitySlug}/aimodels/edit/${row.id}`
             ),
           onUnpublish: () => unpublishMutation.mutate(row.id),
-          canPublish: reviews.canPublish,
-          review: reviews.state('AI_MODEL', row.id),
-          onWithdraw: () => reviews.withdraw('AI_MODEL', row.id),
+          ...reviews.row('AI_MODEL', row.id),
           onDelete: () => deleteMutation.mutate(row.id),
         });
       }}
