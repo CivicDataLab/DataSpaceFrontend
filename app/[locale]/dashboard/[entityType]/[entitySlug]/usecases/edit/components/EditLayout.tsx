@@ -14,6 +14,8 @@ import { Stepper, toast } from 'opub-ui';
 import type { StepperItem } from 'opub-ui';
 
 import { GraphQL } from '@/lib/api';
+import { EditLockNotice } from '../../../provider-flow/review/EditLockNotice';
+import { usePublishAccess } from '../../../provider-flow/review/use-review';
 import { wizardStepContent } from '../../../provider-flow/step-content';
 import { useUseCaseEditStatus } from '../context';
 import styles from '../edit.module.scss';
@@ -107,6 +109,12 @@ export function EditLayout({ children, params }: LayoutProps) {
     }
   }, [useCase, pathItem, setBuilderCompleted, setConnectCompleted]);
 
+  const { lock } = usePublishAccess({
+    itemType: 'USE_CASE',
+    itemId: routerParams.id,
+    published: useCase?.status === 'PUBLISHED',
+  });
+
   const { mutate: saveTitle } = useMutation(
     (data: { data: UseCaseInputPartial }) =>
       GraphQL(
@@ -149,7 +157,7 @@ export function EditLayout({ children, params }: LayoutProps) {
   const handleStepClick = (step: number) => {
     const nextPath = PATH_BY_STEP[step];
     if (!nextPath || nextPath === pathItem) return;
-    void runBeforeNavigateHandler()
+    void (lock ? Promise.resolve() : runBeforeNavigateHandler())
       .then(() => {
         router.push(`${stepBase}/${nextPath}`);
       })
@@ -204,10 +212,14 @@ export function EditLayout({ children, params }: LayoutProps) {
         titlePending={!summaryQuery.isFetched}
         goBackURL={goBackURL}
         status={status}
-        onTitleSave={(nextTitle) =>
-          saveTitle({ data: { id: params.id, title: nextTitle } })
+        onTitleSave={
+          lock
+            ? undefined
+            : (nextTitle) =>
+                saveTitle({ data: { id: params.id, title: nextTitle } })
         }
       />
+      <EditLockNotice lock={lock} noun="use case" />
       <Stepper
         className={styles.useCaseStepper}
         steps={steps}

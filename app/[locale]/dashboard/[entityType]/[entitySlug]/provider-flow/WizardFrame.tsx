@@ -20,6 +20,8 @@ interface WizardFrameProps {
   titleFieldName?: string;
   footer?: ReactNode;
   stepperClassName?: string;
+  /** Said between the header and the steps, e.g. why this is read-only. */
+  notice?: ReactNode;
 }
 
 export function WizardFrame({
@@ -36,6 +38,7 @@ export function WizardFrame({
   titleFieldName,
   footer,
   stepperClassName,
+  notice,
 }: WizardFrameProps) {
   return (
     <div className="mb-10 flex flex-col rounded-4 border-1 border-solid border-baseGraySlateSolid6 bg-surfaceDefault pb-6 lg:mt-2">
@@ -49,6 +52,7 @@ export function WizardFrame({
         titleFieldName={titleFieldName}
         footer={footer}
       />
+      {notice}
       <Stepper
         className={stepperClassName}
         steps={steps}

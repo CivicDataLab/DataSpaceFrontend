@@ -11,6 +11,7 @@ export const useCaseWizardSummaryQuery = graphql(`
       id
       title
       summary
+      status
       slug
       logo {
         name

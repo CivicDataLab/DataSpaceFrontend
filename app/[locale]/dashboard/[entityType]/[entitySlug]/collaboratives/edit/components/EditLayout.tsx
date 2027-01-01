@@ -14,6 +14,8 @@ import { Stepper, toast } from 'opub-ui';
 import type { StepperItem } from 'opub-ui';
 
 import { GraphQL } from '@/lib/api';
+import { EditLockNotice } from '../../../provider-flow/review/EditLockNotice';
+import { usePublishAccess } from '../../../provider-flow/review/use-review';
 import { wizardStepContent } from '../../../provider-flow/step-content';
 import {
   isCollaborativeAboutComplete,
@@ -125,6 +127,12 @@ export function EditLayout({ children, params }: LayoutProps) {
     setContentCompleted,
   ]);
 
+  const { lock } = usePublishAccess({
+    itemType: 'COLLABORATIVE',
+    itemId: routerParams.id,
+    published: collaborative?.status === 'PUBLISHED',
+  });
+
   const { mutate: saveTitle } = useMutation(
     (data: { data: CollaborativeInputPartial }) =>
       GraphQL(
@@ -160,7 +168,7 @@ export function EditLayout({ children, params }: LayoutProps) {
   const handleStepClick = (step: number) => {
     const nextPath = PATH_BY_STEP[step];
     if (!nextPath || nextPath === pathItem) return;
-    void runBeforeNavigateHandler().then(() => {
+    void (lock ? Promise.resolve() : runBeforeNavigateHandler()).then(() => {
       router.push(`${stepBase}/${nextPath}`);
     });
   };
@@ -226,10 +234,14 @@ export function EditLayout({ children, params }: LayoutProps) {
         titlePending={!summaryQuery.isFetched}
         goBackURL={goBackURL}
         status={status}
-        onTitleSave={(nextTitle) =>
-          saveTitle({ data: { id: params.id, title: nextTitle } })
+        onTitleSave={
+          lock
+            ? undefined
+            : (nextTitle) =>
+                saveTitle({ data: { id: params.id, title: nextTitle } })
         }
       />
+      <EditLockNotice lock={lock} noun="Collaborative" />
       <Stepper
         className={styles.collaborativeStepper}
         steps={steps}

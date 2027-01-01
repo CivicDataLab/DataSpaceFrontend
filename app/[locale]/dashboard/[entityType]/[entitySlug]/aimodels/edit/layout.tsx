@@ -18,6 +18,8 @@ import { Stepper, toast } from 'opub-ui';
 import type { StepperItem } from 'opub-ui';
 
 import { GraphQL } from '@/lib/api';
+import { EditLockNotice } from '../../provider-flow/review/EditLockNotice';
+import { usePublishAccess } from '../../provider-flow/review/use-review';
 import { wizardStepContent } from '../../provider-flow/step-content';
 import { FetchAIModelForPublish } from './[id]/publish/page';
 import { isModelInfoComplete } from './aimodel-summary';
@@ -109,6 +111,12 @@ function Wizard({ children }: { children: ReactNode }) {
     }
   }, [model, pathItem, setVersionsCompleted, setInfoCompleted]);
 
+  const { lock } = usePublishAccess({
+    itemType: 'AI_MODEL',
+    itemId: params.id,
+    published: model?.status === 'ACTIVE' && Boolean(model?.isPublic),
+  });
+
   const { mutate: saveTitle, isLoading: titleSaving } = useMutation(
     (displayName: string) =>
       GraphQL(
@@ -161,7 +169,7 @@ function Wizard({ children }: { children: ReactNode }) {
   const handleStepClick = (step: number) => {
     const nextPath = PATH_BY_STEP[step];
     if (!nextPath || nextPath === pathItem) return;
-    void runBeforeNavigateHandler().then(() => {
+    void (lock ? Promise.resolve() : runBeforeNavigateHandler()).then(() => {
       router.push(`${stepBase}/${nextPath}`);
     });
   };
@@ -223,8 +231,9 @@ function Wizard({ children }: { children: ReactNode }) {
               ? 'unsaved'
               : 'success'
         }
-        onTitleSave={(nextTitle) => saveTitle(nextTitle)}
+        onTitleSave={lock ? undefined : (nextTitle) => saveTitle(nextTitle)}
       />
+      <EditLockNotice lock={lock} noun="AI model" />
       <Stepper
         className={styles.modelStepper}
         steps={steps}
