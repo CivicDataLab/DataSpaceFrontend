@@ -15,11 +15,12 @@ export default function Layout({ children }: DashboardLayoutProps) {
 
   return (
     <div className="flex min-h-screen flex-col">
-      {embedded ? null : (
-        <header className="sticky top-0 z-1 bg-primaryBlue">
-          <MainNav />
-        </header>
-      )}
+      {/* Hidden, not removed, in a drawer: MainNav loads the signed-in user. */}
+      <header
+        className={embedded ? 'hidden' : 'sticky top-0 z-1 bg-primaryBlue'}
+      >
+        <MainNav />
+      </header>
       <main className="grow">{children}</main>
       {embedded ? null : (
         <footer>
