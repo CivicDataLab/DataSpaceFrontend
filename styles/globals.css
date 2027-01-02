@@ -51,3 +51,10 @@ body:has([class*='Dialog-module_Dialog'], [class*='Sheet-module_Sheet'])
   --z-6: calc(var(--z-max) + 1);
   pointer-events: auto;
 }
+
+/* The listing tables' search box must shrink with a narrow screen; as a flex item it
+   otherwise keeps the input's own width, which is wider on Linux and Android. */
+[class*='DataTable-module_ManagementSearch']
+  [class*='Connected-module_Item-primary'] {
+  min-width: 0;
+}
