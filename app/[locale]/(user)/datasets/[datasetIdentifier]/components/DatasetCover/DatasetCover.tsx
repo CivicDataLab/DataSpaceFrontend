@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useDownloadClick } from '@/app/[locale]/(user)/_download/use-download';
 import * as Sentry from '@sentry/nextjs';
 import {
   IconCalendarWeek,
@@ -44,6 +45,7 @@ export function DatasetCover({
   backHref = '/datasets',
 }: DatasetCoverProps) {
   const cardRef = useRef<HTMLDivElement>(null);
+  const onDownload = useDownloadClick();
 
   return (
     <section className="bg-white">
@@ -54,7 +56,7 @@ export function DatasetCover({
             className="gap-1.5 rounded-1 p-0 leading-[18px] text-[#0a0a0a]/75 hover:text-[#0a0a0a]"
           />
           <div className="flex min-w-0 items-center gap-2">
-            <div data-tour="download-button">
+            <div data-tour="download-button" onClickCapture={onDownload}>
               <Button
                 kind="primary"
                 url={cover.download.href ?? undefined}

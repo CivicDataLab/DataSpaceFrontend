@@ -1,10 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { graphql } from '@/gql';
 import { AddRemoveUserToOrganizationInput } from '@/gql/generated/graphql';
-import { IconPencil, IconTrash } from '@tabler/icons-react';
+import { IconHistory, IconPencil, IconTrash } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   DataTable,
@@ -19,6 +19,7 @@ import {
 import { useDashboardStore } from '@/config/store';
 import { GraphQL } from '@/lib/api';
 import { toTitleCase } from '@/lib/utils';
+import { useActivityLogEnabled } from '../activity/use-activity';
 import styles from '../dataset/listing.module.scss';
 import {
   EMPTY_CELL,
@@ -179,6 +180,9 @@ const Admin = () => {
     );
   });
 
+  const router = useRouter();
+  const activityEnabled = useActivityLogEnabled();
+
   const [isOpen, setIsOpen] = useState(false);
   const [isEdit, setIsEdit] = useState(false);
   const [selectedUser, setSelectedUser] = useState<SelectedUser>(emptyMember);
@@ -289,6 +293,18 @@ const Admin = () => {
                       ),
                   },
                 ];
+
+                if (activityEnabled) {
+                  actions.push({
+                    key: 'activity',
+                    icon: IconHistory,
+                    label: `View activity of ${row.name}`,
+                    onClick: () =>
+                      router.push(
+                        `/dashboard/${entityType}/${entitySlug}/activity?member=${encodeURIComponent(row.id)}`
+                      ),
+                  });
+                }
 
                 if (row.id !== currentUserId) {
                   actions.push({

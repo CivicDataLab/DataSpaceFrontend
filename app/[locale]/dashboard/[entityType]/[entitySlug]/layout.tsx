@@ -14,6 +14,8 @@ import { Loading } from '@/components/loading';
 import { DashboardNav } from '../../components/dashboard-nav';
 import { MobileDashboardNav } from '../../components/mobile-dashboard-nav';
 import styles from '../../components/styles.module.scss';
+import ActivityNotice from './activity/ActivityNotice';
+import { useActivityLogEnabled } from './activity/use-activity';
 import { useCanPublishHere } from './provider-flow/review/use-review';
 import { getOrgDetailsQryDoc, organizationDashboardQueryKey } from './schema';
 
@@ -49,6 +51,7 @@ export default function OrgDashboardLayout({ children }: DashboardLayoutProps) {
 
   // The menu offers Reviews only to those the server lets publish.
   const { canPublish } = useCanPublishHere();
+  const activityEnabled = useActivityLogEnabled();
 
   useEffect(() => {
     if (EntityDetailsQryRes.data) {
@@ -108,6 +111,15 @@ export default function OrgDashboardLayout({ children }: DashboardLayoutProps) {
             title: 'Reviews',
             href: `/dashboard/${params.entityType}/${params.entitySlug}/reviews`,
             icon: 'checkmark',
+          },
+        ] satisfies SidebarNavItem[])
+      : []),
+    ...(canPublish && activityEnabled
+      ? ([
+          {
+            title: 'Activity',
+            href: `/dashboard/${params.entityType}/${params.entitySlug}/activity`,
+            icon: 'history',
           },
         ] satisfies SidebarNavItem[])
       : []),
@@ -206,7 +218,16 @@ export default function OrgDashboardLayout({ children }: DashboardLayoutProps) {
             items={orgSidebarNav}
           />
         </div>
-        <div className={cn(styles.Main)}>{children}</div>
+        <div className={cn(styles.Main)}>
+          {activityEnabled && currentUserId ? (
+            <ActivityNotice
+              key={params.entitySlug}
+              userId={String(currentUserId)}
+              slug={params.entitySlug}
+            />
+          ) : null}
+          {children}
+        </div>
       </div>
     </>
   );
